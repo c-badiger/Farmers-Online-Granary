@@ -1,0 +1,742 @@
+
+/* =========================================
+   FARMER PRODUCT MANAGER
+   Scoped under .farmer-product-manager
+========================================= */
+
+.farmer-product-manager {
+  color: #26352b;
+}
+
+/* =========================================
+   INVENTORY OVERVIEW STATS
+========================================= */
+
+.fpm-heading {
+  display: none; /* heading now rendered by FarmerDashboard fd-page-header */
+}
+
+.fpm-inventory-overview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.fpm-overview-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #e3e9e1;
+  border-radius: 16px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.fpm-overview-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 18px rgba(22, 63, 43, 0.07);
+}
+
+.fpm-overview-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  background: #edf4e9;
+  border-radius: 13px;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.fpm-overview-label {
+  display: block;
+  font-size: 12px;
+  color: #718071;
+  margin-bottom: 5px;
+  font-weight: 600;
+}
+
+.fpm-overview-item strong {
+  color: #163f2b;
+  font-size: 26px;
+  font-weight: 800;
+}
+
+/* =========================================
+   PRODUCT FORM
+========================================= */
+
+.fpm-form {
+  padding: 28px;
+  background: #ffffff;
+  border: 1px solid #e3e9e1;
+  border-radius: 18px;
+  margin-bottom: 32px;
+  box-shadow: 0 3px 12px rgba(22, 63, 43, 0.04);
+}
+
+.fpm-form-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 26px;
+}
+
+.fpm-form-title-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  background: #e8f2e9;
+  color: #245c3a;
+  border-radius: 14px;
+  font-size: 24px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.fpm-eyebrow {
+  display: block;
+  color: #245c3a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  margin-bottom: 7px;
+  text-transform: uppercase;
+}
+
+.fpm-form-header h3 {
+  margin: 0 0 5px;
+  color: #163f2b;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.fpm-form-header p {
+  margin: 0;
+  color: #718071;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.fpm-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.fpm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+  min-width: 0;
+}
+
+.fpm-field label {
+  color: #344b3b;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.fpm-field input,
+.fpm-field select,
+.fpm-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #dce5db;
+  border-radius: 10px;
+  background: #fcfcfa;
+  color: #26352b;
+  font-family: inherit;
+  font-size: 14px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.fpm-field input:hover,
+.fpm-field select:hover,
+.fpm-field textarea:hover {
+  border-color: #b7c8b5;
+}
+
+.fpm-field input:focus,
+.fpm-field select:focus,
+.fpm-field textarea:focus {
+  outline: none;
+  border-color: #245c3a;
+  box-shadow: 0 0 0 3px rgba(36, 92, 58, 0.1);
+}
+
+.fpm-field input::placeholder,
+.fpm-field textarea::placeholder {
+  color: #9aa399;
+}
+
+.fpm-field textarea {
+  resize: vertical;
+  min-height: 100px;
+  line-height: 1.6;
+}
+
+.fpm-image-field input[type="file"] {
+  padding: 10px;
+  cursor: pointer;
+}
+
+.fpm-image-hint {
+  color: #8a9488;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.fpm-description-field {
+  margin-top: 2px;
+}
+
+/* AVAILABILITY CHECKBOX */
+
+.fpm-availability-input {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  margin-bottom: 16px;
+  background: #f1f7f0;
+  border: 1px solid #dce9d8;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.fpm-availability-input input {
+  width: 18px;
+  height: 18px;
+  accent-color: #245c3a;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.fpm-checkbox-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fpm-checkbox-text strong {
+  color: #245c3a;
+  font-size: 14px;
+}
+
+.fpm-checkbox-text small {
+  color: #718071;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* FORM MESSAGES */
+
+.fpm-error,
+.fpm-success {
+  padding: 12px 15px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  margin: 12px 0;
+}
+
+.fpm-error {
+  color: #a33730;
+  background: #fff1ef;
+  border: 1px solid #f3d5d0;
+}
+
+.fpm-success {
+  color: #247238;
+  background: #eff7ed;
+  border: 1px solid #d7e9d2;
+}
+
+/* FORM ACTIONS */
+
+.fpm-form-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+.fpm-submit,
+.fpm-cancel {
+  min-height: 44px;
+  padding: 12px 22px;
+  border: none;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 14px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.fpm-submit {
+  background: #245c3a;
+  color: white;
+}
+
+.fpm-submit:hover:not(:disabled) {
+  background: #163f2b;
+  transform: translateY(-1px);
+}
+
+.fpm-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.fpm-cancel {
+  background: #edf0e9;
+  color: #435345;
+}
+
+.fpm-cancel:hover {
+  background: #e1e7dc;
+}
+
+/* REFRESH BUTTON (inside heading) */
+
+.fpm-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #e8f2e9;
+  color: #245c3a;
+  border: 1px solid #d5e6d6;
+  font-weight: 700;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.fpm-refresh:hover:not(:disabled) {
+  background: #d6e8d8;
+}
+
+.fpm-refresh:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.fpm-refresh-icon {
+  font-size: 17px;
+}
+
+/* =========================================
+   INVENTORY SECTION
+========================================= */
+
+.fpm-inventory {
+  margin-top: 10px;
+}
+
+.fpm-inventory-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.fpm-inventory-heading h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: #163f2b;
+}
+
+.fpm-count-badge {
+  padding: 7px 13px;
+  border-radius: 30px;
+  background: #e8f2e9;
+  color: #245c3a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* =========================================
+   PRODUCT GRID CARDS
+========================================= */
+
+.fpm-product-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 22px;
+}
+
+.fpm-product-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #e3ebe1;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #ffffff;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
+  box-shadow: 0 3px 10px rgba(22, 63, 43, 0.04);
+}
+
+.fpm-product-card:hover {
+  border-color: #c3d7c1;
+  box-shadow: 0 10px 26px rgba(22, 63, 43, 0.08);
+  transform: translateY(-3px);
+}
+
+/* Product image */
+
+.fpm-product-visual {
+  position: relative;
+  height: 200px;
+  overflow: hidden;
+  background: #f2f4ed;
+  flex-shrink: 0;
+}
+
+.fpm-product-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.fpm-product-card:hover .fpm-product-image {
+  transform: scale(1.05);
+}
+
+.fpm-no-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-size: 48px;
+  background: linear-gradient(145deg, #f3f6ed, #e7eee1);
+}
+
+/* Availability badge */
+
+.fpm-status {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  backdrop-filter: blur(8px);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.fpm-status.available {
+  background: rgba(237, 248, 234, 0.95);
+  color: #27603a;
+}
+
+.fpm-status.unavailable {
+  background: rgba(255, 239, 237, 0.95);
+  color: #a43c35;
+}
+
+.fpm-status-dot {
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Product info */
+
+.fpm-product-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 18px;
+}
+
+.fpm-product-category {
+  display: inline-block;
+  width: fit-content;
+  margin-bottom: 8px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: #edf4e9;
+  color: #245c3a;
+  font-size: 11px;
+  font-weight: 750;
+  text-transform: capitalize;
+  letter-spacing: 0.5px;
+}
+
+.fpm-product-info h4 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: #163f2b;
+  overflow-wrap: anywhere;
+}
+
+.fpm-product-price {
+  margin-bottom: 10px;
+  color: #245c3a;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.fpm-product-price span {
+  color: #879184;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.fpm-stock-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  margin: 6px 0 16px;
+  border-radius: 10px;
+  background: #f5f8f3;
+  border: 1px solid #e6ece3;
+}
+
+.fpm-stock-info span {
+  color: #718071;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.fpm-stock-info strong {
+  color: #245c3a;
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* =========================================
+   PRODUCT ACTION BUTTONS
+========================================= */
+
+.fpm-product-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+.fpm-edit,
+.fpm-toggle,
+.fpm-delete {
+  flex: 1;
+  min-width: 90px;
+  min-height: 38px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.fpm-edit {
+  background: #e8f2e9;
+  color: #245c3a;
+}
+
+.fpm-edit:hover {
+  background: #d6e8d8;
+  transform: translateY(-1px);
+}
+
+.fpm-toggle {
+  background: #f7f1df;
+  color: #85632b;
+}
+
+.fpm-toggle:hover {
+  background: #eee5ce;
+  transform: translateY(-1px);
+}
+
+.fpm-delete {
+  background: #fbefed;
+  color: #a3453b;
+}
+
+.fpm-delete:hover {
+  background: #f4dfdc;
+  transform: translateY(-1px);
+}
+
+/* =========================================
+   LOADING & EMPTY STATES
+========================================= */
+
+.fpm-loading,
+.fpm-empty {
+  padding: 55px 25px;
+  text-align: center;
+  background: #ffffff;
+  border: 1px dashed #d5e2d3;
+  border-radius: 18px;
+}
+
+.fpm-loading p,
+.fpm-empty p {
+  color: #718071;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.fpm-empty-icon {
+  font-size: 48px;
+  margin-bottom: 14px;
+}
+
+.fpm-empty h4 {
+  color: #163f2b;
+  font-size: 20px;
+  margin: 0 0 10px;
+}
+
+.fpm-loading-spinner {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  border: 3px solid #d5e6d6;
+  border-top-color: #245c3a;
+  border-radius: 50%;
+  animation: fpm-spin 0.8s linear infinite;
+  margin-bottom: 14px;
+}
+
+@keyframes fpm-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* =========================================
+   FOCUS ACCESSIBILITY
+========================================= */
+
+.fpm-product-actions button:focus-visible,
+.fpm-submit:focus-visible,
+.fpm-cancel:focus-visible,
+.fpm-refresh:focus-visible {
+  outline: 3px solid #90c898;
+  outline-offset: 2px;
+}
+
+/* =========================================
+   CATEGORY WARNING
+========================================= */
+
+.fpm-category-warning {
+  display: block;
+  margin-top: 4px;
+  color: #b45309;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+/* =========================================
+   RESPONSIVE — TABLET
+========================================= */
+
+@media (max-width: 900px) {
+  .fpm-product-list {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  }
+
+  .fpm-inventory-overview {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* =========================================
+   RESPONSIVE — MOBILE
+========================================= */
+
+@media (max-width: 600px) {
+  .fpm-form {
+    padding: 18px;
+  }
+
+  .fpm-form-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .fpm-product-list {
+    grid-template-columns: 1fr;
+  }
+
+  .fpm-inventory-overview {
+    grid-template-columns: 1fr;
+  }
+
+  .fpm-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .fpm-refresh {
+    width: 100%;
+  }
+
+  .fpm-inventory-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .fpm-product-actions {
+    flex-direction: column;
+  }
+
+  .fpm-edit,
+  .fpm-toggle,
+  .fpm-delete {
+    width: 100%;
+    min-width: unset;
+  }
+}
+
+/* =========================================
+   REDUCED MOTION
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .fpm-product-card,
+  .fpm-product-image,
+  .fpm-overview-item,
+  .fpm-submit,
+  .fpm-loading-spinner {
+    transition: none;
+    animation: none;
+  }
+
+  .fpm-product-card:hover,
+  .fpm-overview-item:hover {
+    transform: none;
+  }
+}

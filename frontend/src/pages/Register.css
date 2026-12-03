@@ -1,0 +1,856 @@
+
+/* =========================================
+   FARMER'S ONLINE GRANARY - REGISTER
+========================================= */
+
+.register-page {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Arial, Helvetica, sans-serif;
+  background: #153d2b;
+  isolation: isolate;
+}
+
+/* =========================================
+   BACKGROUND
+========================================= */
+
+.register-background {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+
+  background-image:
+    linear-gradient(
+      110deg,
+      rgba(5, 45, 35, 0.48),
+      rgba(12, 39, 28, 0.15),
+      rgba(0, 0, 0, 0.35)
+    ),
+    url("https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=2000&q=90");
+
+  background-size: cover;
+  background-position: center;
+
+  animation: registerBackgroundZoom 18s ease-in-out infinite alternate;
+}
+
+@keyframes registerBackgroundZoom {
+  from {
+    transform: scale(1);
+  }
+
+  to {
+    transform: scale(1.06);
+  }
+}
+
+/* =========================================
+   LEFT STORY PANEL
+========================================= */
+
+.register-story-panel {
+  position: absolute;
+  left: 5.5%;
+  top: 5%;
+  bottom: 5%;
+  width: 53%;
+
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 8px;
+
+  padding: 40px;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+
+  color: white;
+  z-index: 1;
+
+  backdrop-filter: blur(2px);
+  background: rgba(255, 255, 255, 0.035);
+
+  animation: registerPanelAppear 0.8s ease both;
+}
+
+@keyframes registerPanelAppear {
+  from {
+    opacity: 0;
+    transform: translateX(-25px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* =========================================
+   COMMUNITY
+========================================= */
+
+.register-community {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.register-avatar-stack {
+  display: flex;
+  align-items: center;
+}
+
+.register-avatar {
+  width: 47px;
+  height: 47px;
+
+  border-radius: 50%;
+  background: white;
+  color: #1c452e;
+
+  border: 3px solid white;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 22px;
+  margin-left: -10px;
+
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+}
+
+.register-avatar:first-child {
+  margin-left: 0;
+}
+
+.register-count {
+  background: #d5ff00;
+  color: #163d29;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.register-community-text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.register-community-text strong {
+  font-size: 13px;
+  letter-spacing: 2px;
+  font-weight: 800;
+}
+
+.register-community-text span {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* =========================================
+   STORY
+========================================= */
+
+.register-story-content {
+  width: 62%;
+  max-width: 550px;
+  margin-left: 5px;
+
+  animation: registerTextAppear 1s ease 0.2s both;
+}
+
+@keyframes registerTextAppear {
+  from {
+    opacity: 0;
+    transform: translateY(25px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.register-story-content h1 {
+  font-size: clamp(50px, 5vw, 80px);
+  line-height: 0.98;
+  font-weight: 900;
+  letter-spacing: -4px;
+
+  color: white;
+  margin: 0 0 24px;
+}
+
+.register-story-content h1 span {
+  color: #d5ff00;
+  display: inline-block;
+}
+
+.register-story-content p {
+  font-size: 15px;
+  line-height: 1.8;
+  color: white;
+  font-weight: 500;
+  max-width: 420px;
+  margin: 0;
+}
+
+/* =========================================
+   STORY FOOTER
+========================================= */
+
+.register-story-footer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  font-size: 14px;
+  font-weight: 700;
+  color: white;
+
+  margin-left: 5px;
+}
+
+.register-leaf-icon {
+  font-size: 24px;
+  color: #d5ff00;
+}
+
+/* =========================================
+   REGISTER CARD
+========================================= */
+
+.register-card {
+  position: absolute;
+  z-index: 5;
+
+  top: 3%;
+  bottom: 3%;
+  right: 5%;
+
+  width: 47%;
+  max-width: 700px;
+  min-width: 420px;
+
+  background: white;
+
+  border-radius: 75px;
+
+  padding: 35px 55px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.18);
+
+  animation: registerCardAppear 0.8s ease both;
+}
+
+@keyframes registerCardAppear {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Scrollbar */
+
+.register-card::-webkit-scrollbar {
+  width: 5px;
+}
+
+.register-card::-webkit-scrollbar-track {
+  margin: 35px 0;
+}
+
+.register-card::-webkit-scrollbar-thumb {
+  background: #d5e2d5;
+  border-radius: 10px;
+}
+
+/* =========================================
+   BRAND
+========================================= */
+
+.register-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+
+  margin-bottom: 18px;
+}
+
+.register-brand-icon {
+  font-size: 31px;
+  margin-bottom: 5px;
+
+  animation: registerIconFloat 3s ease-in-out infinite;
+}
+
+@keyframes registerIconFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.register-brand h1 {
+  color: #1c452e;
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.register-brand h1 span {
+  font-size: 13px;
+  letter-spacing: 4px;
+}
+
+/* =========================================
+   HEADING
+========================================= */
+
+.register-heading {
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.register-heading h2 {
+  font-size: 29px;
+  font-weight: 700;
+  letter-spacing: -0.7px;
+  color: #1a1a1a;
+  margin: 0 0 8px;
+}
+
+.register-heading p {
+  color: #929292;
+  font-size: 14px;
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* =========================================
+   FORM
+========================================= */
+
+.register-form {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+
+.register-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.register-field label {
+  color: #465747;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.register-field input,
+.register-field select {
+  width: 100%;
+  height: 45px;
+  box-sizing: border-box;
+
+  border: 1px solid #e0e5df;
+  border-radius: 10px;
+
+  padding: 0 13px;
+
+  font-size: 14px;
+  font-family: inherit;
+  color: #26382a;
+
+  background: white;
+  outline: none;
+
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    background 0.25s ease;
+}
+
+.register-field input::placeholder {
+  color: #a2a2a2;
+}
+
+.register-field input:focus,
+.register-field select:focus {
+  border-color: #477a50;
+  box-shadow: 0 0 0 3px rgba(71, 122, 80, 0.1);
+  background: #fcfefc;
+}
+
+.register-field select {
+  cursor: pointer;
+}
+
+/* =========================================
+   LOCATION SECTION
+========================================= */
+
+.register-location-title {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  padding-top: 7px;
+  margin-bottom: -2px;
+
+  border-top: 1px solid #edf0ed;
+}
+
+.register-location-title span {
+  color: #1c452e;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+}
+
+.register-location-title small {
+  font-size: 12px;
+  color: #929292;
+  line-height: 1.5;
+}
+
+.register-location-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+
+/* =========================================
+   MESSAGES
+========================================= */
+
+.register-message {
+  padding: 12px;
+  border-radius: 9px;
+
+  font-size: 13px;
+  line-height: 1.6;
+
+  overflow-wrap: anywhere;
+}
+
+.register-error {
+  color: #c62828;
+  background: #ffebee;
+  border: 1px solid #ffcdd2;
+}
+
+.register-success {
+  color: #246b38;
+  background: #e8f5e9;
+  border: 1px solid #c8e6c9;
+}
+
+/* =========================================
+   REGISTER BUTTON
+========================================= */
+
+.register-button {
+  width: 100%;
+  min-height: 62px;
+
+  border: none;
+  border-radius: 16px;
+
+  background: #1c452e;
+  color: white;
+
+  padding: 10px 15px 10px 25px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  font-size: 16px;
+  font-weight: 700;
+  font-family: inherit;
+
+  cursor: pointer;
+
+  transition:
+    background 0.3s ease,
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.register-button:hover:not(:disabled) {
+  background: #285c3b;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px rgba(28, 69, 46, 0.2);
+}
+
+.register-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.register-button-arrow {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+
+  border-radius: 50%;
+  background: #d5ff00;
+  color: #163d29;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 22px;
+  font-weight: 400;
+
+  transition: transform 0.3s ease;
+}
+
+.register-button:hover:not(:disabled)
+.register-button-arrow {
+  transform: rotate(45deg);
+}
+
+/* =========================================
+   LOGIN LINK
+========================================= */
+
+.register-login-text {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+
+  margin-top: 23px;
+
+  color: #777;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+
+.register-login-text a {
+  color: #537b23;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.register-login-text a:hover {
+  color: #1c452e;
+}
+
+/* =========================================
+   BACK HOME
+========================================= */
+
+.register-back-home {
+  display: block;
+  text-align: center;
+
+  margin-top: 18px;
+
+  color: #999;
+  font-size: 13px;
+  text-decoration: none;
+
+  transition: color 0.2s ease;
+}
+
+.register-back-home:hover {
+  color: #1c452e;
+}
+
+/* =========================================
+   FLOATING ELEMENTS
+========================================= */
+
+.register-floating {
+  position: absolute;
+  z-index: 3;
+
+  font-size: 27px;
+  pointer-events: none;
+
+  animation: registerFloat 5s ease-in-out infinite;
+}
+
+@keyframes registerFloat {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(-12px) rotate(8deg);
+  }
+}
+
+.register-float-one {
+  left: 12%;
+  bottom: 15%;
+}
+
+.register-float-two {
+  right: 10%;
+  bottom: 12%;
+  animation-delay: 2s;
+}
+
+/* =========================================
+   TABLET
+========================================= */
+
+@media (max-width: 1100px) {
+
+  .register-story-panel {
+    left: 4%;
+    width: 50%;
+    padding: 30px;
+  }
+
+  .register-card {
+    right: 4%;
+    width: 49%;
+    min-width: 380px;
+    padding: 30px 40px;
+    border-radius: 55px;
+  }
+
+  .register-story-content {
+    width: 70%;
+  }
+
+  .register-story-content h1 {
+    font-size: 55px;
+    letter-spacing: -3px;
+  }
+}
+
+/* =========================================
+   SMALL LAPTOP
+========================================= */
+
+@media (max-width: 900px) {
+
+  .register-page {
+    min-height: 100vh;
+    overflow-y: auto;
+  }
+
+  .register-story-panel {
+    left: 3%;
+    width: 48%;
+    padding: 25px;
+  }
+
+  .register-card {
+    right: 3%;
+    width: 52%;
+    min-width: 340px;
+    padding: 30px;
+    border-radius: 45px;
+  }
+
+  .register-story-content h1 {
+    font-size: 48px;
+  }
+
+  .register-story-content p {
+    font-size: 14px;
+  }
+
+  .register-form {
+    gap: 14px;
+  }
+
+  .register-field input,
+  .register-field select {
+    height: 43px;
+  }
+}
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 700px) {
+
+  .register-page {
+    min-height: 100vh;
+    height: auto;
+
+    overflow: auto;
+
+    padding: 20px 15px;
+    box-sizing: border-box;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 20px;
+  }
+
+  .register-background {
+    position: fixed;
+  }
+
+  .register-story-panel {
+    position: relative;
+
+    left: auto;
+    top: auto;
+    bottom: auto;
+
+    width: 100%;
+    box-sizing: border-box;
+
+    min-height: 300px;
+    padding: 25px;
+
+    border-radius: 20px;
+  }
+
+  .register-avatar {
+    width: 39px;
+    height: 39px;
+    font-size: 18px;
+  }
+
+  .register-community-text strong {
+    font-size: 11px;
+  }
+
+  .register-community-text span {
+    font-size: 11px;
+  }
+
+  .register-story-content {
+    width: 100%;
+    margin: 35px 0 20px;
+  }
+
+  .register-story-content h1 {
+    font-size: clamp(43px, 10vw, 62px);
+    letter-spacing: -2px;
+  }
+
+  .register-story-content p {
+    font-size: 14px;
+    max-width: 100%;
+  }
+
+  .register-story-footer {
+    font-size: 12px;
+  }
+
+  .register-card {
+    position: relative;
+
+    top: auto;
+    bottom: auto;
+    right: auto;
+
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+
+    box-sizing: border-box;
+
+    padding: 30px 25px;
+
+    border-radius: 32px;
+
+    overflow: visible;
+    max-height: none;
+  }
+
+  .register-location-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .register-floating {
+    display: none;
+  }
+}
+
+/* =========================================
+   SMALL PHONES
+========================================= */
+
+@media (max-width: 420px) {
+
+  .register-page {
+    padding: 12px;
+    gap: 14px;
+  }
+
+  .register-story-panel {
+    min-height: 280px;
+    padding: 20px;
+  }
+
+  .register-card {
+    padding: 25px 20px;
+    border-radius: 26px;
+  }
+
+  .register-story-content h1 {
+    font-size: 42px;
+  }
+
+  .register-brand h1 {
+    font-size: 18px;
+  }
+
+  .register-heading h2 {
+    font-size: 26px;
+  }
+
+  .register-location-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =========================================
+   REDUCED MOTION
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .register-page *,
+  .register-page *::before,
+  .register-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

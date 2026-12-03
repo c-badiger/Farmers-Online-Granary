@@ -1,0 +1,295 @@
+from rest_framework import serializers
+from rest_framework.exceptions import PermissionDenied
+from django.db import transaction
+from django.urls import reverse
+
+from .models import Product, QualityReport, QualityReportImage, QualityReview
+from .validators import validate_quality_image
+
+
+class ProductSerializer(serializers.ModelSerializer):
+
+    seller_name = serializers.CharField(source="seller.user.username", read_only=True)
+    village = serializers.CharField(source="seller.village", read_only=True)
+    district = serializers.CharField(source="seller.district", read_only=True)
+    farm_name = serializers.CharField(source="seller.farm_name", read_only=True)
+    is_verified_farmer = serializers.BooleanField(
+        source="seller.is_verified_farmer", read_only=True
+    )
+
+    class Meta:
+        model = Product
+        fields = [
+            "id",
+            "seller",
+            "seller_name",
+            "village",
+            "district",
+            "farm_name",
+            "is_verified_farmer",
+            "name",
+            "category",
+            "description",
+            "price",
+            "quantity",
+            "unit",
+            "image",
+            "is_available",
+            "created_at",
+            "updated_at",
+        ]
+
+        read_only_fields = [
+            "id",
+            "seller",
+            "created_at",
+            "updated_at",
+        ]
+
+
+MAX_QUALITY_IMAGES_PER_REPORT = 5
+
+
+class QualityReportImageSerializer(serializers.ModelSerializer):
+    image = serializers.SerializerMethodField()
+
+    class Meta:
+        model = QualityReportImage
+        fields = ["id", "image", "uploaded_at"]
+        read_only_fields = fields
+
+    def get_image(self, image):
+        url = reverse("quality-report-image", kwargs={"pk": image.pk})
+        request = self.context.get("request")
+        return request.build_absolute_uri(url) if request else url
+
+
+class FarmerQualityReviewSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = QualityReview
+        fields = ["action", "remarks", "created_at"]
+        read_only_fields = fields
+
+
+class StaffQualityReviewSerializer(serializers.ModelSerializer):
+    reviewer_id = serializers.IntegerField(source="reviewer.id", read_only=True)
+    reviewer_username = serializers.CharField(
+        source="reviewer.username",
+        read_only=True,
+    )
+
+    class Meta:
+        model = QualityReview
+        fields = [
+            "id",
+            "reviewer_id",
+            "reviewer_username",
+            "action",
+            "remarks",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+
+class FarmerQualityReportSerializer(serializers.ModelSerializer):
+    product = serializers.PrimaryKeyRelatedField(queryset=Product.objects.all())
+    photos = serializers.ListField(
+        child=serializers.ImageField(validators=[validate_quality_image]),
+        write_only=True,
+        required=False,
+        allow_empty=False,
+        max_length=MAX_QUALITY_IMAGES_PER_REPORT,
+    )
+    images = QualityReportImageSerializer(many=True, read_only=True)
+    review_history = FarmerQualityReviewSerializer(many=True, read_only=True)
+    is_verified = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = QualityReport
+        fields = [
+            "id",
+            "product",
+            "product_name",
+            "farmer_grade",
+            "harvest_date",
+            "variety",
+            "storage_method",
+            "cleaning_status",
+            "packaging_information",
+            "moisture_percentage",
+            "description",
+            "photos",
+            "images",
+            "status",
+            "is_verified",
+            "review_history",
+            "submitted_at",
+        ]
+        read_only_fields = [
+            "id",
+            "product_name",
+            "status",
+            "is_verified",
+            "review_history",
+            "submitted_at",
+        ]
+
+    def validate_product(self, product):
+        profile = self.context["request"].user.profile
+        if product.seller_id != profile.id:
+            raise serializers.ValidationError(
+                "You can submit quality reports only for your own products."
+            )
+        return product
+
+    def validate(self, attrs):
+        if self.instance:
+            if self.instance.status not in (
+                QualityReport.Status.PENDING_REVIEW,
+                QualityReport.Status.REINSPECTION_REQUESTED,
+            ):
+                raise PermissionDenied(
+                    "Only pending reports can be edited. Submit a new report instead."
+                )
+        elif not attrs.get("photos"):
+            raise serializers.ValidationError(
+                {"photos": "Upload at least one product photograph."}
+            )
+        return attrs
+
+    def create(self, validated_data):
+        photos = validated_data.pop("photos")
+        product = validated_data.pop("product")
+
+        with transaction.atomic():
+            report = QualityReport.objects.create(
+                product=product,
+                product_name=product.name,
+                farmer=self.context["request"].user.profile,
+                **validated_data,
+            )
+            for photo in photos:
+                QualityReportImage.objects.create(report=report, image=photo)
+
+        return report
+
+    def update(self, instance, validated_data):
+        photos = validated_data.pop("photos", [])
+        product = validated_data.get("product", instance.product)
+
+        with transaction.atomic():
+            for field, value in validated_data.items():
+                setattr(instance, field, value)
+            instance.product_name = product.name
+
+            if instance.status == QualityReport.Status.REINSPECTION_REQUESTED:
+                instance.status = QualityReport.Status.PENDING_REVIEW
+                instance.ai_result = {}
+                instance.ai_confidence = None
+                instance.ai_engine = ""
+                instance.ai_assessed_at = None
+                instance.ai_manual_review_required = True
+
+            instance.save()
+
+            for photo in photos:
+                QualityReportImage.objects.create(report=instance, image=photo)
+
+        return instance
+
+
+class StaffQualityReportSerializer(serializers.ModelSerializer):
+    product_id = serializers.IntegerField(
+        source="product.id",
+        read_only=True,
+        allow_null=True,
+    )
+    farmer_username = serializers.CharField(
+        source="farmer.user.username",
+        read_only=True,
+        allow_null=True,
+    )
+    images = QualityReportImageSerializer(many=True, read_only=True)
+    review_history = StaffQualityReviewSerializer(many=True, read_only=True)
+    is_verified = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = QualityReport
+        fields = [
+            "id",
+            "product_id",
+            "product_name",
+            "farmer_username",
+            "farmer_grade",
+            "harvest_date",
+            "variety",
+            "storage_method",
+            "cleaning_status",
+            "packaging_information",
+            "moisture_percentage",
+            "description",
+            "status",
+            "is_verified",
+            "ai_result",
+            "ai_confidence",
+            "ai_engine",
+            "ai_assessed_at",
+            "ai_manual_review_required",
+            "images",
+            "review_history",
+            "submitted_at",
+        ]
+        read_only_fields = fields
+
+
+class StaffQualityReviewCreateSerializer(serializers.Serializer):
+    action = serializers.ChoiceField(choices=QualityReview.Action.choices)
+    remarks = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=2000,
+    )
+
+
+class PublicQualityReportSerializer(serializers.ModelSerializer):
+    farmer_submitted = serializers.SerializerMethodField()
+    admin_verification = serializers.SerializerMethodField()
+    images = serializers.SerializerMethodField()
+    is_verified = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = QualityReport
+        fields = [
+            "id",
+            "farmer_submitted",
+            "admin_verification",
+            "is_verified",
+            "images",
+        ]
+        read_only_fields = fields
+
+    def get_farmer_submitted(self, report):
+        return {
+            "grade": report.farmer_grade,
+            "harvest_date": report.harvest_date,
+            "variety": report.variety,
+            "storage_method": report.storage_method,
+            "cleaning_status": report.cleaning_status,
+            "packaging_information": report.packaging_information,
+            "moisture_percentage": report.moisture_percentage,
+            "description": report.description,
+        }
+
+    def get_admin_verification(self, report):
+        if report.is_verified:
+            return {"status": "verified"}
+        return {"status": "not_verified"}
+
+    def get_images(self, report):
+        if not report.is_verified:
+            return []
+        return QualityReportImageSerializer(
+            report.images.all(),
+            many=True,
+            context=self.context,
+        ).data

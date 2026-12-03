@@ -1,0 +1,908 @@
+
+/* =========================================
+   FARMER'S ONLINE GRANARY - LOGIN PAGE
+========================================= */
+
+.granary-login-page {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Arial, Helvetica, sans-serif;
+  background: #153d2b;
+  isolation: isolate;
+}
+
+/* =========================================
+   BACKGROUND IMAGE
+========================================= */
+
+.granary-login-background {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+
+  background-image:
+    linear-gradient(
+      110deg,
+      rgba(5, 45, 35, 0.48),
+      rgba(12, 39, 28, 0.15),
+      rgba(0, 0, 0, 0.35)
+    ),
+    url("https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=2000&q=90");
+
+  background-size: cover;
+  background-position: center;
+  animation: granaryBackgroundZoom 18s ease-in-out infinite alternate;
+}
+
+@keyframes granaryBackgroundZoom {
+  from {
+    transform: scale(1);
+  }
+
+  to {
+    transform: scale(1.06);
+  }
+}
+
+/* =========================================
+   LEFT STORY PANEL
+========================================= */
+
+.granary-story-panel {
+  position: absolute;
+  left: 5.5%;
+  top: 7%;
+  bottom: 7%;
+  width: 57%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 8px;
+  padding: 45px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: white;
+  z-index: 1;
+  backdrop-filter: blur(2px);
+  background: rgba(255, 255, 255, 0.035);
+  animation: granaryPanelAppear 0.8s ease both;
+}
+
+@keyframes granaryPanelAppear {
+  from {
+    opacity: 0;
+    transform: translateX(-25px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* =========================================
+   COMMUNITY SECTION
+========================================= */
+
+.granary-community {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.granary-avatar-stack {
+  display: flex;
+  align-items: center;
+}
+
+.granary-avatar {
+  width: 49px;
+  height: 49px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #1c452e;
+  border: 3px solid white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 23px;
+  margin-left: -10px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+}
+
+.granary-avatar:first-child {
+  margin-left: 0;
+}
+
+.granary-count {
+  background: #d5ff00;
+  color: #163d29;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.granary-community-text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.granary-community-text strong {
+  font-size: 14px;
+  letter-spacing: 2px;
+  font-weight: 800;
+}
+
+.granary-community-text span {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* =========================================
+   STORY CONTENT
+========================================= */
+
+.granary-story-content {
+  width: 52%;
+  max-width: 580px;
+  margin-left: 5px;
+  animation: granaryTextAppear 1s ease 0.2s both;
+}
+
+@keyframes granaryTextAppear {
+  from {
+    opacity: 0;
+    transform: translateY(25px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.granary-story-content h1 {
+  font-size: clamp(50px, 5.2vw, 88px);
+  line-height: 0.98;
+  font-weight: 900;
+  letter-spacing: -4px;
+  color: #ffffff;
+  margin: 0 0 24px;
+  overflow-wrap: normal;
+}
+
+.granary-story-content h1 span {
+  color: #d5ff00;
+  display: inline-block;
+}
+
+.granary-story-content p {
+  font-size: 16px;
+  line-height: 1.8;
+  color: #ffffff;
+  font-weight: 500;
+  max-width: 440px;
+  margin: 0;
+}
+
+/* =========================================
+   STORY FOOTER
+========================================= */
+
+.granary-story-footer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: white;
+  margin-left: 5px;
+}
+
+.granary-leaf-icon {
+  font-size: 24px;
+  color: #d5ff00;
+}
+
+/* =========================================
+   LOGIN CARD
+========================================= */
+
+.granary-login-card {
+  position: absolute;
+  z-index: 5;
+
+  top: 4%;
+  bottom: 4%;
+  right: 8.5%;
+
+  width: 44%;
+  max-width: 680px;
+  min-width: 430px;
+
+  background: #ffffff;
+  border-radius: 100px 100px 100px 100px;
+
+  padding: 38px 65px;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
+  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.18);
+
+  animation: granaryCardAppear 0.8s ease both;
+}
+
+@keyframes granaryCardAppear {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* =========================================
+   BRAND
+========================================= */
+
+.granary-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.granary-brand-icon {
+  font-size: 35px;
+  margin-bottom: 8px;
+  animation: granaryIconFloat 3s ease-in-out infinite;
+}
+
+@keyframes granaryIconFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.granary-brand h2 {
+  color: #1c452e;
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.granary-brand h2 span {
+  font-size: 15px;
+  letter-spacing: 4px;
+}
+
+/* =========================================
+   LOGIN HEADING
+========================================= */
+
+.granary-login-heading {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.granary-login-heading h2 {
+  font-size: clamp(28px, 2.5vw, 38px);
+  font-weight: 700;
+  letter-spacing: -1px;
+  color: #1a1a1a;
+  margin: 0 0 12px;
+}
+
+.granary-login-heading p {
+  color: #929292;
+  font-size: 15px;
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* =========================================
+   ROLE SELECTOR
+========================================= */
+
+.granary-role-selector {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 22px;
+  padding: 5px;
+  background: #f5f2ea;
+  border: 1px solid #dfe5dc;
+  border-radius: 16px;
+}
+
+.granary-role-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 12px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: #4a5d52;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.25s ease,
+              color 0.25s ease,
+              box-shadow 0.25s ease;
+}
+
+.granary-role-btn:hover:not(.granary-role-active) {
+  color: #1c452e;
+  background: rgba(28, 69, 46, 0.07);
+}
+
+.granary-role-btn.granary-role-active {
+  background: #1c452e;
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(28, 69, 46, 0.22);
+}
+
+.granary-role-icon {
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* =========================================
+   LOGIN FORM
+========================================= */
+
+.granary-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 23px;
+}
+
+.granary-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.granary-input-group label {
+  color: #666666;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.granary-input-group input {
+  width: 100%;
+  height: 48px;
+  box-sizing: border-box;
+
+  border: none;
+  border-bottom: 1px solid #dddddd;
+  border-radius: 0;
+
+  padding: 10px 3px;
+
+  font-size: 15px;
+  font-family: inherit;
+  color: #222222;
+  background: transparent;
+
+  outline: none;
+
+  transition: border-color 0.25s ease,
+              box-shadow 0.25s ease;
+}
+
+.granary-input-group input::placeholder {
+  color: #a2a2a2;
+}
+
+.granary-input-group input:focus {
+  border-bottom: 2px solid #254f36;
+  box-shadow: 0 3px 0 rgba(37, 79, 54, 0.06);
+}
+
+/* =========================================
+   LOGIN OPTIONS
+========================================= */
+
+.granary-login-options {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: -4px;
+}
+
+.granary-secure-note {
+  color: #777777;
+  font-size: 12px;
+}
+
+.granary-secure-note span {
+  color: #a4d900;
+  font-weight: bold;
+}
+
+.granary-forgot-link {
+  color: #222222;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.granary-forgot-link:hover {
+  color: #537b23;
+}
+
+/* =========================================
+   ERROR MESSAGE
+========================================= */
+
+.granary-login-error {
+  color: #c62828;
+  background: #ffebee;
+  border: 1px solid #ffcdd2;
+  border-radius: 9px;
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: -8px 0 0;
+  overflow-wrap: anywhere;
+}
+
+/* =========================================
+   LOGIN BUTTON
+========================================= */
+
+.granary-login-button {
+  width: 100%;
+  min-height: 70px;
+
+  border: none;
+  border-radius: 18px;
+
+  background: #1c452e;
+  color: white;
+
+  padding: 10px 16px 10px 28px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  font-size: 17px;
+  font-weight: 700;
+  font-family: inherit;
+
+  cursor: pointer;
+
+  transition: background 0.3s ease,
+              transform 0.3s ease,
+              box-shadow 0.3s ease;
+}
+
+.granary-login-button:hover:not(:disabled) {
+  background: #285c3b;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px rgba(28, 69, 46, 0.2);
+}
+
+.granary-login-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.granary-button-arrow {
+  width: 50px;
+  height: 50px;
+  min-width: 50px;
+
+  border-radius: 50%;
+  background: #d5ff00;
+  color: #163d29;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 24px;
+  font-weight: 400;
+
+  transition: transform 0.3s ease;
+}
+
+.granary-login-button:hover:not(:disabled)
+.granary-button-arrow {
+  transform: rotate(45deg);
+}
+
+/* =========================================
+   REGISTER SECTION
+========================================= */
+
+.granary-register-text {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+
+  margin-top: 28px;
+
+  color: #777777;
+  font-size: 14px;
+}
+
+.granary-register-text a {
+  color: #537b23;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.granary-register-text a:hover {
+  color: #1c452e;
+}
+
+/* =========================================
+   BACK HOME
+========================================= */
+
+.granary-back-home {
+  display: block;
+  text-align: center;
+
+  margin-top: 24px;
+
+  color: #999999;
+  font-size: 13px;
+  text-decoration: none;
+
+  transition: color 0.2s ease;
+}
+
+.granary-back-home:hover {
+  color: #1c452e;
+}
+
+/* =========================================
+   FLOATING DECORATIONS
+========================================= */
+
+.granary-floating-element {
+  position: absolute;
+  z-index: 3;
+  font-size: 27px;
+  pointer-events: none;
+  animation: granaryFloat 5s ease-in-out infinite;
+}
+
+@keyframes granaryFloat {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(-12px) rotate(8deg);
+  }
+}
+
+.granary-float-one {
+  left: 13%;
+  bottom: 15%;
+  animation-delay: 0s;
+}
+
+.granary-float-two {
+  left: 43%;
+  top: 15%;
+  animation-delay: 1.5s;
+}
+
+.granary-float-three {
+  right: 12%;
+  bottom: 12%;
+  animation-delay: 2.5s;
+}
+
+/* =========================================
+   LAPTOP RESPONSIVENESS
+========================================= */
+
+@media (max-width: 1200px) {
+
+  .granary-story-panel {
+    left: 4%;
+    width: 55%;
+    padding: 30px;
+  }
+
+  .granary-login-card {
+    right: 5%;
+    width: 47%;
+    min-width: 400px;
+    padding: 35px 45px;
+    border-radius: 75px;
+  }
+
+  .granary-story-content {
+    width: 55%;
+  }
+
+  .granary-story-content h1 {
+    font-size: clamp(46px, 5vw, 65px);
+    letter-spacing: -3px;
+  }
+}
+
+/* =========================================
+   SMALL LAPTOPS
+========================================= */
+
+@media (max-width: 950px) {
+
+  .granary-login-page {
+    min-height: 100vh;
+    overflow-y: auto;
+  }
+
+  .granary-story-panel {
+    left: 3%;
+    top: 5%;
+    bottom: 5%;
+    width: 52%;
+    padding: 25px;
+  }
+
+  .granary-login-card {
+    right: 3%;
+    width: 50%;
+    min-width: 360px;
+    padding: 30px 35px;
+    border-radius: 60px;
+  }
+
+  .granary-story-content {
+    width: 65%;
+  }
+
+  .granary-story-content h1 {
+    font-size: 52px;
+    letter-spacing: -3px;
+  }
+
+  .granary-story-content p {
+    font-size: 14px;
+  }
+
+  .granary-brand {
+    margin-bottom: 22px;
+  }
+
+  .granary-login-heading {
+    margin-bottom: 22px;
+  }
+
+  .granary-role-selector {
+    margin-bottom: 18px;
+  }
+
+  .granary-role-btn {
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+
+  .granary-login-form {
+    gap: 18px;
+  }
+
+  .granary-login-button {
+    min-height: 60px;
+  }
+
+  .granary-button-arrow {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* =========================================
+   TABLETS AND MOBILE
+========================================= */
+
+@media (max-width: 700px) {
+
+  .granary-login-page {
+    min-height: 100vh;
+    height: auto;
+    overflow: auto;
+    padding: 25px 16px;
+    box-sizing: border-box;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 25px;
+  }
+
+  .granary-login-background {
+    position: fixed;
+    background-position: center;
+  }
+
+  .granary-story-panel {
+    position: relative;
+    left: auto;
+    top: auto;
+    bottom: auto;
+
+    width: 100%;
+    box-sizing: border-box;
+
+    min-height: 340px;
+    padding: 25px;
+
+    border-radius: 20px;
+  }
+
+  .granary-community {
+    gap: 12px;
+  }
+
+  .granary-avatar {
+    width: 39px;
+    height: 39px;
+    font-size: 18px;
+  }
+
+  .granary-community-text strong {
+    font-size: 11px;
+    letter-spacing: 1px;
+  }
+
+  .granary-community-text span {
+    font-size: 11px;
+  }
+
+  .granary-story-content {
+    width: 100%;
+    margin: 40px 0 20px;
+  }
+
+  .granary-story-content h1 {
+    font-size: clamp(45px, 10vw, 65px);
+    letter-spacing: -2px;
+  }
+
+  .granary-story-content p {
+    font-size: 14px;
+    max-width: 100%;
+  }
+
+  .granary-story-footer {
+    font-size: 12px;
+  }
+
+  .granary-login-card {
+    position: relative;
+    top: auto;
+    bottom: auto;
+    right: auto;
+
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+
+    box-sizing: border-box;
+
+    padding: 35px 25px;
+    border-radius: 35px;
+
+    min-height: auto;
+  }
+
+  .granary-brand h2 {
+    font-size: 19px;
+  }
+
+  .granary-brand h2 span {
+    font-size: 13px;
+    letter-spacing: 3px;
+  }
+
+  .granary-login-heading h2 {
+    font-size: 29px;
+  }
+
+  .granary-login-button {
+    min-height: 60px;
+    font-size: 15px;
+  }
+
+  .granary-floating-element {
+    display: none;
+  }
+}
+
+/* =========================================
+   SMALL PHONES
+========================================= */
+
+@media (max-width: 420px) {
+
+  .granary-login-page {
+    padding: 15px 12px;
+    gap: 15px;
+  }
+
+  .granary-story-panel {
+    min-height: 300px;
+    padding: 20px;
+  }
+
+  .granary-login-card {
+    padding: 30px 20px;
+    border-radius: 28px;
+  }
+
+  .granary-story-content h1 {
+    font-size: 43px;
+  }
+
+  .granary-login-options {
+    gap: 8px;
+  }
+
+  .granary-secure-note {
+    font-size: 11px;
+  }
+
+  .granary-forgot-link {
+    font-size: 12px;
+  }
+
+  .granary-register-text {
+    font-size: 13px;
+    flex-wrap: wrap;
+  }
+
+  .granary-role-selector {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =========================================
+   REDUCED MOTION ACCESSIBILITY
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .granary-login-page *,
+  .granary-login-page *::before,
+  .granary-login-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
