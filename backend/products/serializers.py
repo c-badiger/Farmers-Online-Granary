@@ -1,10 +1,17 @@
+import logging
+
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 from django.db import transaction
 from django.urls import reverse
+from django.utils import timezone
 
 from .models import Product, QualityReport, QualityReportImage, QualityReview
 from .validators import validate_quality_image
+from .visual_quality import ENGINE, analyze_visual_quality
+
+
+logger = logging.getLogger(__name__)
 
 
 class ProductSerializer(serializers.ModelSerializer):
@@ -48,6 +55,91 @@ class ProductSerializer(serializers.ModelSerializer):
 
 
 MAX_QUALITY_IMAGES_PER_REPORT = 5
+VISUAL_QUALITY_LABEL = "Visual Quality Indicators - informational only"
+
+
+def _unavailable_visual_analysis():
+    return {
+        "engine": ENGINE,
+        "assessment_type": "informational_observations",
+        "assessment_reliability": "limited",
+        "status": "manual_review",
+        "indicators": {"measurements": {}, "interpretations": {}},
+        "warnings": [
+            {
+                "code": "analysis_unavailable",
+                "message": "This image could not be analyzed; manual review is required.",
+            }
+        ],
+        "limitations": [
+            "Measurements describe image pixels, not product quality.",
+            "No grade, certification, or food-safety conclusion is produced.",
+        ],
+        "manual_review_required": True,
+    }
+
+
+def _analyze_saved_quality_image(image, report):
+    try:
+        image.image.open("rb")
+        try:
+            return analyze_visual_quality(image.image.file)
+        finally:
+            image.image.close()
+    except Exception as error:
+        logger.warning(
+            "Visual analysis failed for quality report image %s "
+            "(report %s): %s",
+            image.pk,
+            report.pk,
+            type(error).__name__,
+        )
+        return _unavailable_visual_analysis()
+
+
+def _store_visual_analysis(report, images):
+    existing_ai_result = (
+        report.ai_result if isinstance(report.ai_result, dict) else {}
+    )
+    existing_results = existing_ai_result.get("images", [])
+    if not isinstance(existing_results, list):
+        existing_results = []
+    analyzed_image_ids = {image.pk for image in images}
+    image_results = [
+        item
+        for item in existing_results
+        if isinstance(item, dict)
+        and item.get("image_id") not in analyzed_image_ids
+    ]
+    for image in images:
+        image_results.append(
+            {
+                "image_id": image.pk,
+                "result": _analyze_saved_quality_image(image, report),
+            }
+        )
+
+    report.ai_result = {
+        "label": VISUAL_QUALITY_LABEL,
+        "engine": ENGINE,
+        "assessment_type": "informational_observations",
+        "assessment_reliability": "limited",
+        "manual_review_required": True,
+        "images": image_results,
+    }
+    report.ai_confidence = None
+    report.ai_engine = ENGINE
+    report.ai_assessed_at = timezone.now()
+    report.ai_manual_review_required = True
+    report.save(
+        update_fields=[
+            "ai_result",
+            "ai_confidence",
+            "ai_engine",
+            "ai_assessed_at",
+            "ai_manual_review_required",
+        ]
+    )
 
 
 class QualityReportImageSerializer(serializers.ModelSerializer):
@@ -103,6 +195,7 @@ class FarmerQualityReportSerializer(serializers.ModelSerializer):
     images = QualityReportImageSerializer(many=True, read_only=True)
     review_history = FarmerQualityReviewSerializer(many=True, read_only=True)
     is_verified = serializers.BooleanField(read_only=True)
+    visual_quality_indicators = serializers.SerializerMethodField()
 
     class Meta:
         model = QualityReport
@@ -124,6 +217,7 @@ class FarmerQualityReportSerializer(serializers.ModelSerializer):
             "is_verified",
             "review_history",
             "submitted_at",
+            "visual_quality_indicators",
         ]
         read_only_fields = [
             "id",
@@ -132,7 +226,11 @@ class FarmerQualityReportSerializer(serializers.ModelSerializer):
             "is_verified",
             "review_history",
             "submitted_at",
+            "visual_quality_indicators",
         ]
+
+    def get_visual_quality_indicators(self, report):
+        return report.ai_result
 
     def validate_product(self, product):
         profile = self.context["request"].user.profile
@@ -168,8 +266,11 @@ class FarmerQualityReportSerializer(serializers.ModelSerializer):
                 farmer=self.context["request"].user.profile,
                 **validated_data,
             )
-            for photo in photos:
+            saved_images = [
                 QualityReportImage.objects.create(report=report, image=photo)
+                for photo in photos
+            ]
+            _store_visual_analysis(report, saved_images)
 
         return report
 
@@ -192,8 +293,12 @@ class FarmerQualityReportSerializer(serializers.ModelSerializer):
 
             instance.save()
 
-            for photo in photos:
+            saved_images = [
                 QualityReportImage.objects.create(report=instance, image=photo)
+                for photo in photos
+            ]
+            if saved_images:
+                _store_visual_analysis(instance, saved_images)
 
         return instance
 
@@ -212,6 +317,7 @@ class StaffQualityReportSerializer(serializers.ModelSerializer):
     images = QualityReportImageSerializer(many=True, read_only=True)
     review_history = StaffQualityReviewSerializer(many=True, read_only=True)
     is_verified = serializers.BooleanField(read_only=True)
+    visual_quality_indicators = serializers.SerializerMethodField()
 
     class Meta:
         model = QualityReport
@@ -238,8 +344,12 @@ class StaffQualityReportSerializer(serializers.ModelSerializer):
             "images",
             "review_history",
             "submitted_at",
+            "visual_quality_indicators",
         ]
         read_only_fields = fields
+
+    def get_visual_quality_indicators(self, report):
+        return report.ai_result
 
 
 class StaffQualityReviewCreateSerializer(serializers.Serializer):

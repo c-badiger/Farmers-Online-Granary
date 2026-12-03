@@ -1,4 +1,5 @@
 from io import BytesIO
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -306,12 +307,129 @@ class QualityReportAPITests(TestCase):
         self.assertEqual(response.data["status"], QualityReport.Status.PENDING_REVIEW)
         self.assertFalse(response.data["is_verified"])
         self.assertEqual(len(response.data["images"]), 2)
+        self.assertEqual(
+            response.data["visual_quality_indicators"]["label"],
+            "Visual Quality Indicators - informational only",
+        )
+        self.assertTrue(
+            response.data["visual_quality_indicators"]["manual_review_required"]
+        )
 
         detail = self.client.get(
             reverse("quality-report-detail", kwargs={"pk": response.data["id"]})
         )
         self.assertEqual(detail.status_code, 200)
         self.assertEqual(detail.data["farmer_grade"], "B")
+        self.assertEqual(
+            len(detail.data["visual_quality_indicators"]["images"]),
+            2,
+        )
+
+    def test_multiple_uploaded_images_are_analyzed_independently(self):
+        analyses = [
+            {
+                "status": "analyzed",
+                "manual_review_required": True,
+                "image_marker": marker,
+            }
+            for marker in ("first", "second")
+        ]
+        self.client.force_authenticate(self.farmer_user)
+
+        with patch(
+            "products.serializers.analyze_visual_quality",
+            side_effect=analyses,
+        ) as analyze:
+            response = self.client.post(
+                reverse("quality-report-list-create"),
+                self.make_report_payload(photo_count=2),
+                format="multipart",
+            )
+
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(analyze.call_count, 2)
+        results = response.data["visual_quality_indicators"]["images"]
+        self.assertEqual(
+            [item["result"]["image_marker"] for item in results],
+            ["first", "second"],
+        )
+        report = QualityReport.objects.get(pk=response.data["id"])
+        self.assertEqual(report.status, QualityReport.Status.PENDING_REVIEW)
+        self.assertEqual(report.review_history.count(), 0)
+        self.assertIsNone(report.ai_confidence)
+        self.assertEqual(report.ai_engine, "opencv-visual-indicators-v1")
+        self.assertIsNotNone(report.ai_assessed_at)
+        self.assertTrue(report.ai_manual_review_required)
+
+    def test_reinspection_upload_refreshes_analysis_and_preserves_history(self):
+        report = self.create_report()
+        reviewed = self.review(
+            report,
+            QualityReview.Action.REINSPECTION_REQUESTED,
+        )
+        self.assertEqual(reviewed.status_code, 201)
+        self.client.force_authenticate(self.farmer_user)
+
+        with patch(
+            "products.serializers.analyze_visual_quality",
+            return_value={
+                "status": "manual_review",
+                "manual_review_required": True,
+                "warnings": [{"code": "test_fallback"}],
+            },
+        ) as analyze:
+            response = self.client.patch(
+                reverse("quality-report-detail", kwargs={"pk": report.pk}),
+                {"photos": [self.make_photo("reinspection.png")]},
+                format="multipart",
+            )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(analyze.call_count, 1)
+        report.refresh_from_db()
+        self.assertEqual(report.status, QualityReport.Status.PENDING_REVIEW)
+        self.assertEqual(report.review_history.count(), 1)
+        self.assertEqual(
+            report.ai_result["images"][0]["result"]["status"],
+            "manual_review",
+        )
+        self.assertIsNone(report.ai_confidence)
+        self.assertTrue(report.ai_manual_review_required)
+
+    def test_low_resolution_analysis_fallback_does_not_block_submission(self):
+        response = self.create_report()
+
+        self.assertEqual(response.status, QualityReport.Status.PENDING_REVIEW)
+        self.assertEqual(response.review_history.count(), 0)
+        self.assertTrue(
+            all(
+                item["result"]["status"] == "manual_review"
+                for item in response.ai_result["images"]
+            )
+        )
+        self.assertTrue(response.ai_manual_review_required)
+        self.assertIsNone(response.ai_confidence)
+
+    def test_analysis_storage_read_failure_uses_safe_fallback_and_continues(self):
+        self.client.force_authenticate(self.farmer_user)
+        with patch(
+            "products.serializers.analyze_visual_quality",
+            side_effect=[OSError("private storage path"), {"status": "analyzed"}],
+        ):
+            response = self.client.post(
+                reverse("quality-report-list-create"),
+                self.make_report_payload(photo_count=2),
+                format="multipart",
+            )
+
+        self.assertEqual(response.status_code, 201, response.data)
+        results = response.data["visual_quality_indicators"]["images"]
+        self.assertEqual(results[0]["result"]["status"], "manual_review")
+        self.assertEqual(
+            results[0]["result"]["warnings"][0]["code"],
+            "analysis_unavailable",
+        )
+        self.assertEqual(results[1]["result"]["status"], "analyzed")
 
     def test_farmer_cannot_submit_for_another_farmers_product(self):
         self.client.force_authenticate(self.farmer_user)
@@ -324,8 +442,9 @@ class QualityReportAPITests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertFalse(QualityReport.objects.exists())
 
-    def test_farmer_cannot_read_or_change_another_farmers_report(self):
+    def test_farmer_cannot_read_or_change_another_farmers_report_or_analysis(self):
         report = self.create_report()
+        self.assertTrue(report.ai_result["images"])
         self.client.force_authenticate(self.other_farmer_user)
 
         detail = reverse("quality-report-detail", kwargs={"pk": report.pk})
@@ -448,7 +567,27 @@ class QualityReportAPITests(TestCase):
             "not_verified",
         )
         self.assertEqual(public_report["images"], [])
+        self.assertNotIn("ai_result", public_report)
+        self.assertNotIn("visual_quality_indicators", public_report)
         self.assertNotIn("review_history", public_report)
+
+    def test_staff_can_view_visual_analysis(self):
+        report = self.create_report()
+        self.client.force_authenticate(self.staff_user)
+
+        response = self.client.get(
+            reverse("admin-quality-report-detail", kwargs={"pk": report.pk})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data["visual_quality_indicators"]["label"],
+            "Visual Quality Indicators - informational only",
+        )
+        self.assertEqual(
+            response.data["ai_engine"],
+            "opencv-visual-indicators-v1",
+        )
 
     def test_public_quality_api_shows_approval_without_reviewer_details(self):
         report = self.create_report()
@@ -469,6 +608,8 @@ class QualityReportAPITests(TestCase):
         )
         self.assertEqual(public_report["farmer_submitted"]["grade"], "B")
         self.assertEqual(len(public_report["images"]), 2)
+        self.assertNotIn("visual_quality_indicators", public_report)
+        self.assertNotIn("ai_result", public_report)
         self.assertNotIn("review_history", public_report)
         self.assertNotIn("reviewer_username", public_report)
 
