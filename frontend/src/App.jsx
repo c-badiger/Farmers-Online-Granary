@@ -11,6 +11,7 @@ import {
   Routes,
   Route,
   Link,
+  Navigate,
   useSearchParams,
 } from "react-router-dom";
 import ProductDetails from "./pages/ProductDetails";
@@ -18,6 +19,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ForgotPassword from "./pages/ForgotPassword";
 import CustomerDashboard from "./pages/CustomerDashboard";
+import AdminDashboard from "./pages/AdminDashboard";
 
 const CATEGORY_PILLS = [
   { value: "", label: "All" },
@@ -25,6 +27,14 @@ const CATEGORY_PILLS = [
   { value: "millets", label: "Millets" },
   { value: "cereals", label: "Cereals" },
 ];
+
+function AdminRoute({ children }) {
+  const isAdmin =
+    localStorage.getItem("role") === "admin" &&
+    Boolean(localStorage.getItem("token"));
+
+  return isAdmin ? children : <Navigate to="/login" replace />;
+}
 
 function MarketplacePage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -480,6 +490,14 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/customer/dashboard" element={<CustomerDashboard />} />
         <Route path="/farmer/dashboard" element={<FarmerDashboard />} />
+        <Route
+          path="/admin-dashboard"
+          element={
+            <AdminRoute>
+              <AdminDashboard />
+            </AdminRoute>
+          }
+        />
         <Route path="/cart" element={<Cart />} />
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/price-comparison" element={<PriceComparison />} />

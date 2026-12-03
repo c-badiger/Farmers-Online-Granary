@@ -1,3 +1,4 @@
+from decimal import Decimal
 from io import BytesIO
 from unittest.mock import patch
 
@@ -325,6 +326,102 @@ class QualityReportAPITests(TestCase):
             2,
         )
 
+    def test_quality_report_without_moisture_stores_null(self):
+        self.client.force_authenticate(self.farmer_user)
+        payload = self.make_report_payload(photo_count=1)
+        payload.pop("moisture_percentage")
+
+        response = self.client.post(
+            reverse("quality-report-list-create"),
+            payload,
+            format="multipart",
+        )
+
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertIsNone(response.data["moisture_percentage"])
+        report = QualityReport.objects.get(pk=response.data["id"])
+        self.assertIsNone(report.moisture_percentage)
+
+    def test_quality_report_with_blank_multipart_moisture_stores_null(self):
+        self.client.force_authenticate(self.farmer_user)
+
+        response = self.client.post(
+            reverse("quality-report-list-create"),
+            self.make_report_payload(
+                photo_count=1,
+                moisture_percentage="",
+            ),
+            format="multipart",
+        )
+
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertIsNone(response.data["moisture_percentage"])
+        report = QualityReport.objects.get(pk=response.data["id"])
+        self.assertIsNone(report.moisture_percentage)
+
+    def test_quality_report_accepts_null_moisture_percentage(self):
+        report = self.create_report()
+
+        response = self.client.patch(
+            reverse("quality-report-detail", kwargs={"pk": report.pk}),
+            {"moisture_percentage": None},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertIsNone(response.data["moisture_percentage"])
+        report.refresh_from_db()
+        self.assertIsNone(report.moisture_percentage)
+
+    def test_quality_report_preserves_valid_moisture_percentages(self):
+        self.client.force_authenticate(self.farmer_user)
+
+        for moisture in ("0.00", "12.50"):
+            with self.subTest(moisture=moisture):
+                response = self.client.post(
+                    reverse("quality-report-list-create"),
+                    self.make_report_payload(
+                        photo_count=1,
+                        moisture_percentage=moisture,
+                    ),
+                    format="multipart",
+                )
+
+                self.assertEqual(response.status_code, 201, response.data)
+                self.assertEqual(
+                    Decimal(response.data["moisture_percentage"]),
+                    Decimal(moisture),
+                )
+                report = QualityReport.objects.get(pk=response.data["id"])
+                self.assertEqual(report.moisture_percentage, Decimal(moisture))
+
+    def test_quality_report_preserves_packaging_information_verbatim(self):
+        self.client.force_authenticate(self.farmer_user)
+        packaging_information = "Stored in a clean, dry container"
+
+        response = self.client.post(
+            reverse("quality-report-list-create"),
+            self.make_report_payload(
+                photo_count=1,
+                packaging_information=packaging_information,
+            ),
+            format="multipart",
+        )
+
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(
+            response.data["packaging_information"],
+            packaging_information,
+        )
+        report = QualityReport.objects.get(pk=response.data["id"])
+        self.assertEqual(report.packaging_information, packaging_information)
+        list_response = self.client.get(reverse("quality-report-list-create"))
+        self.assertEqual(list_response.status_code, 200)
+        self.assertEqual(
+            list_response.data[0]["packaging_information"],
+            packaging_information,
+        )
+
     def test_multiple_uploaded_images_are_analyzed_independently(self):
         analyses = [
             {
@@ -560,16 +657,36 @@ class QualityReportAPITests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         public_report = response.data["quality_report"]
-        self.assertEqual(public_report["id"], report.pk)
         self.assertFalse(public_report["is_verified"])
         self.assertEqual(
             public_report["admin_verification"]["status"],
             "not_verified",
         )
-        self.assertEqual(public_report["images"], [])
-        self.assertNotIn("ai_result", public_report)
-        self.assertNotIn("visual_quality_indicators", public_report)
-        self.assertNotIn("review_history", public_report)
+        self.assertEqual(
+            public_report,
+            {
+                "admin_verification": {"status": "not_verified"},
+                "is_verified": False,
+            },
+        )
+
+    def test_public_quality_api_hides_rejected_report_details(self):
+        report = self.create_report()
+        reviewed = self.review(report, QualityReview.Action.REJECTED)
+        self.assertEqual(reviewed.status_code, 201)
+
+        response = self.client.get(
+            reverse("product-quality", kwargs={"product_id": self.product.pk})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data["quality_report"],
+            {
+                "admin_verification": {"status": "not_verified"},
+                "is_verified": False,
+            },
+        )
 
     def test_staff_can_view_visual_analysis(self):
         report = self.create_report()
@@ -606,11 +723,31 @@ class QualityReportAPITests(TestCase):
             public_report["admin_verification"]["status"],
             "verified",
         )
+        self.assertEqual(
+            set(public_report),
+            {
+                "id",
+                "farmer_submitted",
+                "admin_verification",
+                "is_verified",
+                "images",
+            },
+        )
+        self.assertEqual(
+            set(public_report["farmer_submitted"]),
+            {
+                "grade",
+                "harvest_date",
+                "variety",
+                "storage_method",
+                "cleaning_status",
+                "packaging_information",
+                "moisture_percentage",
+                "description",
+            },
+        )
         self.assertEqual(public_report["farmer_submitted"]["grade"], "B")
         self.assertEqual(len(public_report["images"]), 2)
-        self.assertNotIn("visual_quality_indicators", public_report)
-        self.assertNotIn("ai_result", public_report)
-        self.assertNotIn("review_history", public_report)
         self.assertNotIn("reviewer_username", public_report)
 
     def test_quality_photos_are_served_only_to_owner_staff_or_after_approval(self):

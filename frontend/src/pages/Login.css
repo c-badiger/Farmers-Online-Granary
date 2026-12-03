@@ -352,6 +352,10 @@
               box-shadow 0.25s ease;
 }
 
+.granary-role-admin {
+  grid-column: 1 / -1;
+}
+
 .granary-role-btn:hover:not(.granary-role-active) {
   color: #1c452e;
   background: rgba(28, 69, 46, 0.07);

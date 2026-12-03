@@ -378,6 +378,14 @@ class PublicQualityReportSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
+    def to_representation(self, report):
+        if not report.is_verified:
+            return {
+                "admin_verification": self.get_admin_verification(report),
+                "is_verified": False,
+            }
+        return super().to_representation(report)
+
     def get_farmer_submitted(self, report):
         return {
             "grade": report.farmer_grade,

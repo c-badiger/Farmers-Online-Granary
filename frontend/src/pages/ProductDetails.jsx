@@ -8,28 +8,84 @@ function ProductDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const [product, setProduct] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [productInfo, setProductInfo] = useState({
+    productId: null,
+    loading: true,
+    product: null,
+    error: "",
+  });
+  const [qualityInfo, setQualityInfo] = useState({
+    productId: null,
+    loading: true,
+    report: null,
+    error: "",
+  });
   const [quantity, setQuantity] = useState(1);
   const [cartMessage, setCartMessage] = useState("");
 
   useEffect(() => {
-    setLoading(true);
-    setError("");
+    let active = true;
 
     API.get(`products/${id}/`)
       .then((response) => {
-        setProduct(response.data);
+        if (active) {
+          setProductInfo({
+            productId: id,
+            loading: false,
+            product: response.data,
+            error: "",
+          });
+        }
       })
       .catch((err) => {
-        console.error("Product details failed:", err);
-        setError("Unable to load product details.");
-      })
-      .finally(() => {
-        setLoading(false);
+        if (active) {
+          console.error("Product details failed:", err);
+          setProductInfo({
+            productId: id,
+            loading: false,
+            product: null,
+            error: "Unable to load product details.",
+          });
+        }
       });
+
+    API.get(`products/${id}/quality/`)
+      .then((response) => {
+        if (!active) return;
+        if (
+          !response.data ||
+          !Object.prototype.hasOwnProperty.call(response.data, "quality_report")
+        ) {
+          throw new Error("The public quality response was incomplete.");
+        }
+        setQualityInfo({
+          productId: id,
+          loading: false,
+          report: response.data.quality_report,
+          error: "",
+        });
+      })
+      .catch((qualityError) => {
+        if (active) {
+          console.error("Product quality information failed:", qualityError);
+          setQualityInfo({
+            productId: id,
+            loading: false,
+            report: null,
+            error: "Quality verification information could not be loaded.",
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, [id]);
+
+  const productInfoIsCurrent = productInfo.productId === id;
+  const loading = !productInfoIsCurrent || productInfo.loading;
+  const error = productInfoIsCurrent ? productInfo.error : "";
+  const product = productInfoIsCurrent ? productInfo.product : null;
 
   if (loading) {
     return (
@@ -93,6 +149,14 @@ function ProductDetails() {
     .map((part) => part?.trim())
     .filter(Boolean)
     .join(", ");
+
+  const qualityInfoIsCurrent = qualityInfo.productId === id;
+  const qualityLoading = !qualityInfoIsCurrent || qualityInfo.loading;
+  const qualityError = qualityInfoIsCurrent ? qualityInfo.error : "";
+  const qualityReport = qualityInfoIsCurrent ? qualityInfo.report : null;
+  const hasApprovedQuality =
+    qualityReport?.is_verified === true &&
+    qualityReport.admin_verification?.status === "verified";
 
   const availableStock = Number(product.quantity);
   const inStock = availableStock > 0;
@@ -315,6 +379,128 @@ function ProductDetails() {
             )}
           </div>
         </div>
+
+        <section
+          className="details-quality-section"
+          aria-labelledby="details-quality-title"
+          aria-live="polite"
+        >
+          <div className="details-quality-heading">
+            <div>
+              <p className="details-quality-eyebrow">Product verification</p>
+              <h2 id="details-quality-title">Product Quality</h2>
+            </div>
+            {hasApprovedQuality && (
+              <span className="details-quality-approved-badge">
+                ✓ Approved Quality
+              </span>
+            )}
+          </div>
+
+          {qualityLoading && (
+            <p className="details-quality-state" role="status">
+              Loading public quality information…
+            </p>
+          )}
+          {qualityError && (
+            <p className="details-quality-error" role="alert">
+              {qualityError}
+            </p>
+          )}
+          {!qualityLoading && !qualityError && !hasApprovedQuality && (
+            <p className="details-quality-state">
+              No approved quality verification is currently available for this
+              product.
+            </p>
+          )}
+
+          {hasApprovedQuality && (
+            <>
+              <p className="details-quality-summary">
+                This product has an approved quality report following manual
+                review.
+              </p>
+              <dl className="details-quality-details">
+                <div>
+                  <dt>Farmer-provided grade</dt>
+                  <dd>{qualityReport.farmer_submitted?.grade || "Not provided"}</dd>
+                </div>
+                <div>
+                  <dt>Harvest date</dt>
+                  <dd>
+                    {qualityReport.farmer_submitted?.harvest_date || "Not provided"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Variety</dt>
+                  <dd>{qualityReport.farmer_submitted?.variety || "Not provided"}</dd>
+                </div>
+                <div>
+                  <dt>Storage method</dt>
+                  <dd>
+                    {qualityReport.farmer_submitted?.storage_method || "Not provided"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Cleaning status</dt>
+                  <dd>
+                    {qualityReport.farmer_submitted?.cleaning_status
+                      ?.replace(/_/g, " ")
+                      .replace(/\b\w/g, (letter) => letter.toUpperCase()) ||
+                      "Not provided"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Packaging information</dt>
+                  <dd>
+                    {qualityReport.farmer_submitted?.packaging_information ||
+                      "Not provided"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Moisture percentage</dt>
+                  <dd>
+                    {qualityReport.farmer_submitted?.moisture_percentage === null ||
+                    qualityReport.farmer_submitted?.moisture_percentage ===
+                      undefined ||
+                    qualityReport.farmer_submitted?.moisture_percentage === ""
+                      ? "Not provided"
+                      : `${qualityReport.farmer_submitted.moisture_percentage}%`}
+                  </dd>
+                </div>
+                <div className="details-quality-description">
+                  <dt>Description</dt>
+                  <dd>
+                    {qualityReport.farmer_submitted?.description || "Not provided"}
+                  </dd>
+                </div>
+              </dl>
+
+              {qualityReport.images?.length > 0 && (
+                <div className="details-quality-photos">
+                  <h3>Approved report photos</h3>
+                  <div className="details-quality-photo-grid">
+                    {qualityReport.images.map((image, index) => (
+                      <a
+                        key={image.id}
+                        href={image.image}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="details-quality-photo-link"
+                      >
+                        <img
+                          src={image.image}
+                          alt={`${product.name} approved quality photo ${index + 1}`}
+                          loading="lazy"
+                        />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </section>
       </main>
     </div>
   );

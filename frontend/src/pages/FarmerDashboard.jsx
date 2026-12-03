@@ -1,4 +1,5 @@
 import FarmerProductManager from "../components/FarmerProductManager";
+import FarmerProductQuality from "../components/FarmerProductQuality";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import API from "../api";
@@ -74,6 +75,7 @@ function formatProfileError(data) {
 // NAV ITEMS
 const NAV_ITEMS = [
   { key: "products", label: "My Products", icon: "🌾" },
+  { key: "product-quality", label: "Product Quality", icon: "🔎" },
   { key: "orders", label: "My Orders", icon: "📦" },
   { key: "profile", label: "Profile", icon: "👨‍🌾" },
   { key: "price-advisor", label: "Fair Price Advisor", icon: "💰" },
@@ -531,6 +533,20 @@ function FarmerDashboard() {
                 </div>
               </div>
               <FarmerProductManager />
+            </div>
+          )}
+          {activeTab === "product-quality" && (
+            <div className="fd-tab-panel">
+              <div className="fd-page-header">
+                <div>
+                  <span className="fd-page-eyebrow">PRODUCT VERIFICATION</span>
+                  <h1 className="fd-page-title">Product Quality</h1>
+                  <p className="fd-page-subtitle">
+                    Submit product details and photographs for manual review.
+                  </p>
+                </div>
+              </div>
+              <FarmerProductQuality />
             </div>
           )}
           {/* SMART FAIR PRICE ADVISOR */}

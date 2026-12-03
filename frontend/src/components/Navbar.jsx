@@ -105,13 +105,17 @@ function Navbar() {
       ? "/farmer/dashboard"
       : auth.role === "customer"
         ? "/customer/dashboard"
-        : null;
+        : auth.role === "admin"
+          ? "/admin-dashboard"
+          : null;
 
   const roleLabel =
     auth.role === "farmer"
       ? "Farmer"
       : auth.role === "customer"
         ? "Customer"
+        : auth.role === "admin"
+          ? "Admin"
         : "User";
 
   return (
@@ -165,7 +169,13 @@ function Navbar() {
               onClick={() => setDropdownOpen((prev) => !prev)}
             >
               <span className="market-user-avatar">
-                {isLoggedIn ? (auth.role === "farmer" ? "👨‍🌾" : "👤") : "👤"}
+                {isLoggedIn
+                  ? auth.role === "farmer"
+                    ? "👨‍🌾"
+                    : auth.role === "admin"
+                      ? "🛡️"
+                      : "👤"
+                  : "👤"}
               </span>
               <span className="market-user-text">
                 {isLoggedIn ? auth.username || roleLabel : "Account"}
@@ -191,7 +201,9 @@ function Navbar() {
                       >
                         {auth.role === "farmer"
                           ? "Farmer Dashboard"
-                          : "Customer Dashboard"}
+                          : auth.role === "admin"
+                            ? "Admin Dashboard"
+                            : "Customer Dashboard"}
                       </Link>
                     )}
 
