@@ -1,0 +1,78 @@
+
+.harvest-planner-page {
+  min-height: 100vh;
+  background: #f5f7f1;
+  color: #1d3525;
+}
+
+.harvest-planner-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+.harvest-planner-header {
+  padding: 40px;
+  border-radius: 18px;
+  background: #163f2b;
+  color: #ffffff;
+  margin-bottom: 30px;
+}
+
+.harvest-planner-header span {
+  color: #c8e69a;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.harvest-planner-header h1 {
+  margin: 14px 0;
+  font-size: 34px;
+}
+
+.harvest-planner-header p {
+  color: #e0eadf;
+  line-height: 1.7;
+  max-width: 650px;
+}
+
+.harvest-planner-sections {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.harvest-planner-card {
+  background: #ffffff;
+  border: 1px solid #e0e8dc;
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 0 5px 18px rgba(22, 63, 43, 0.06);
+}
+
+.harvest-planner-card h2 {
+  color: #163f2b;
+  font-size: 19px;
+  margin: 0 0 12px;
+}
+
+.harvest-planner-card p {
+  color: #647565;
+  line-height: 1.6;
+  margin: 0;
+}
+
+@media (max-width: 800px) {
+  .harvest-planner-sections {
+    grid-template-columns: 1fr;
+  }
+
+  .harvest-planner-header {
+    padding: 28px;
+  }
+
+  .harvest-planner-header h1 {
+    font-size: 26px;
+  }
+}

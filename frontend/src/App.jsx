@@ -18,6 +18,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ForgotPassword from "./pages/ForgotPassword";
 import CustomerDashboard from "./pages/CustomerDashboard";
+import HarvestDemandPlanner from "./pages/HarvestDemandPlanner";
 
 const CATEGORY_PILLS = [
   { value: "", label: "All" },
@@ -483,6 +484,10 @@ function App() {
         <Route path="/cart" element={<Cart />} />
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/price-comparison" element={<PriceComparison />} />
+        <Route
+  path="/harvest-planner"
+  element={<HarvestDemandPlanner />}
+/>
       </Routes>
     </BrowserRouter>
   );
