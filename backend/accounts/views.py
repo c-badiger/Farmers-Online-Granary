@@ -1,4 +1,5 @@
 
+from django.db.models import Q
 from rest_framework import generics, status
 from rest_framework.authtoken.models import Token
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -9,6 +10,7 @@ from .serializers import (
     RegisterSerializer,
     LoginSerializer,
     ProfileSerializer,
+    PublicFarmerProfileSerializer,
     RequestOTPSerializer,
     VerifyOTPSerializer,
     ResetPasswordConfirmSerializer,
@@ -20,6 +22,7 @@ from .services import (
     request_password_reset_otp,
     verify_password_reset_otp,
 )
+from .models import UserProfile
 
 
 class RegisterView(generics.CreateAPIView):
@@ -35,6 +38,52 @@ class LoginView(APIView):
         serializer.is_valid(raise_exception=True)
 
         return Response(serializer.validated_data)
+
+
+class PublicFarmerListView(generics.ListAPIView):
+    serializer_class = PublicFarmerProfileSerializer
+    permission_classes = [AllowAny]
+
+    def get_queryset(self):
+        queryset = UserProfile.objects.filter(
+            role="farmer",
+            is_public_profile=True,
+        ).select_related("user")
+
+        search = self.request.query_params.get("search", "").strip()
+        for term in search.split():
+            queryset = queryset.filter(
+                Q(user__first_name__icontains=term)
+                | Q(user__last_name__icontains=term)
+                | Q(farm_name__icontains=term)
+                | Q(village__icontains=term)
+                | Q(district__icontains=term)
+            )
+
+        district = self.request.query_params.get("district", "").strip()
+        if district:
+            queryset = queryset.filter(district__iexact=district)
+
+        farming_type = self.request.query_params.get("farming_type", "").strip()
+        if farming_type:
+            queryset = queryset.filter(farming_type=farming_type)
+
+        crop = self.request.query_params.get("crop", "").strip()
+        if crop:
+            queryset = queryset.filter(crops_grown__icontains=crop)
+
+        return queryset.order_by("farm_name", "pk")
+
+
+class PublicFarmerDetailView(generics.RetrieveAPIView):
+    serializer_class = PublicFarmerProfileSerializer
+    permission_classes = [AllowAny]
+
+    def get_queryset(self):
+        return UserProfile.objects.filter(
+            role="farmer",
+            is_public_profile=True,
+        ).select_related("user")
 
 
 class ProfileView(generics.RetrieveUpdateAPIView):

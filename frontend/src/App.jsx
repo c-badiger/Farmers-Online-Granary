@@ -15,6 +15,8 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import ProductDetails from "./pages/ProductDetails";
+import FarmerProfileHub from "./pages/FarmerProfileHub";
+import FarmerPublicProfile from "./pages/FarmerPublicProfile";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -485,6 +487,8 @@ function App() {
       <Routes>
         <Route path="/" element={<MarketplacePage />} />
         <Route path="/product/:id" element={<ProductDetails />} />
+        <Route path="/farmers" element={<FarmerProfileHub />} />
+        <Route path="/farmers/:id" element={<FarmerPublicProfile />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />

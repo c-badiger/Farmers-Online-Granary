@@ -72,6 +72,16 @@ class ProductListCreateView(generics.ListCreateAPIView):
         if ordering in ["price", "-price"]:
             queryset = queryset.order_by(ordering)
 
+        seller_id = self.request.query_params.get("seller_id")
+        if seller_id is not None:
+            try:
+                seller_id = int(seller_id)
+            except ValueError:
+                return queryset.none()
+            if seller_id < 1:
+                return queryset.none()
+            queryset = queryset.filter(seller_id=seller_id)
+
         return queryset
 
     def get_permissions(self):

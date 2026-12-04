@@ -12,11 +12,16 @@ function Register() {
     first_name: "",
     email: "",
     password: "",
+    confirm_password: "",
     role: "customer",
     mobile: "",
     village: "",
     taluk: "",
     district: "",
+    farm_name: "",
+    farming_type: "",
+    crops_grown: "",
+    farm_size: "",
   });
 
   const [loading, setLoading] = useState(false);
@@ -32,13 +37,48 @@ function Register() {
 
   const handleRegister = async (e) => {
     e.preventDefault();
-
-    setLoading(true);
     setError("");
     setSuccess("");
 
+    const isFarmer = formData.role === "farmer";
+    if (isFarmer && formData.password !== formData.confirm_password) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    if (isFarmer) {
+      const farmSize = Number(formData.farm_size);
+      if (!Number.isFinite(farmSize) || farmSize <= 0) {
+        setError("Farm size must be greater than zero acres.");
+        return;
+      }
+    }
+
+    setLoading(true);
+
     try {
-      await API.post("accounts/register/", formData);
+      const payload = {
+        username: formData.username,
+        first_name: formData.first_name,
+        email: formData.email,
+        password: formData.password,
+        role: formData.role,
+        mobile: formData.mobile,
+        village: formData.village,
+        taluk: formData.taluk,
+        district: formData.district,
+      };
+
+      if (isFarmer) {
+        Object.assign(payload, {
+          farm_name: formData.farm_name,
+          farming_type: formData.farming_type,
+          crops_grown: formData.crops_grown,
+          farm_size: formData.farm_size,
+        });
+      }
+
+      await API.post("accounts/register/", payload);
 
       setSuccess("Account created successfully! Redirecting to login...");
 
@@ -202,6 +242,22 @@ function Register() {
             />
           </div>
 
+          {formData.role === "farmer" && (
+            <div className="register-field">
+              <label htmlFor="reg-confirm-password">Confirm Password</label>
+              <input
+                id="reg-confirm-password"
+                type="password"
+                name="confirm_password"
+                placeholder="Re-enter your password"
+                value={formData.confirm_password}
+                onChange={handleChange}
+                autoComplete="new-password"
+                required
+              />
+            </div>
+          )}
+
           <div className="register-field">
             <label htmlFor="reg-mobile">Mobile Number</label>
             <input
@@ -246,6 +302,7 @@ function Register() {
                 placeholder="Village"
                 value={formData.village}
                 onChange={handleChange}
+                required={formData.role === "farmer"}
               />
             </div>
 
@@ -258,6 +315,7 @@ function Register() {
                 placeholder="Taluk"
                 value={formData.taluk}
                 onChange={handleChange}
+                required={formData.role === "farmer"}
               />
             </div>
 
@@ -272,8 +330,77 @@ function Register() {
               placeholder="Enter district"
               value={formData.district}
               onChange={handleChange}
+              required={formData.role === "farmer"}
             />
           </div>
+
+          {formData.role === "farmer" && (
+            <>
+              <div className="register-location-title">
+                <span>FARM DETAILS</span>
+                <small>Tell customers about your farm and crops.</small>
+              </div>
+
+              <div className="register-field">
+                <label htmlFor="reg-farm-name">Farm Name</label>
+                <input
+                  id="reg-farm-name"
+                  type="text"
+                  name="farm_name"
+                  placeholder="Enter your farm name"
+                  value={formData.farm_name}
+                  onChange={handleChange}
+                  maxLength={150}
+                  required
+                />
+              </div>
+
+              <div className="register-field">
+                <label htmlFor="reg-farming-type">Farming Type</label>
+                <select
+                  id="reg-farming-type"
+                  name="farming_type"
+                  value={formData.farming_type}
+                  onChange={handleChange}
+                  required
+                >
+                  <option value="">Select farming type</option>
+                  <option value="organic">Organic</option>
+                  <option value="conventional">Conventional</option>
+                  <option value="mixed">Mixed</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+
+              <div className="register-field">
+                <label htmlFor="reg-crops-grown">Crops Grown</label>
+                <input
+                  id="reg-crops-grown"
+                  type="text"
+                  name="crops_grown"
+                  placeholder="e.g. Ragi, Tomato"
+                  value={formData.crops_grown}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+              <div className="register-field">
+                <label htmlFor="reg-farm-size">Farm Size (acres)</label>
+                <input
+                  id="reg-farm-size"
+                  type="number"
+                  name="farm_size"
+                  min="0.01"
+                  step="0.01"
+                  placeholder="Enter farm size in acres"
+                  value={formData.farm_size}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+            </>
+          )}
 
           {error && (
             <div className="register-message register-error">

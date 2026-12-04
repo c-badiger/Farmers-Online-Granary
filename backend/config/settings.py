@@ -88,7 +88,16 @@ INSTALLED_APPS = [
     "products",
     "orders",
     'market_prices',
+    "fpos",
+    "farming_assistant",
 ]
+
+OLLAMA_BASE_URL = os.environ.get(
+    "OLLAMA_BASE_URL",
+    "http://localhost:11434",
+).rstrip("/")
+OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "llama3.2:1b")
+FARMING_ASSISTANT_OLLAMA_TIMEOUT_SECONDS = 120
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",

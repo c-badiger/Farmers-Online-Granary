@@ -14,6 +14,8 @@ urlpatterns = [
     path("api/products/", include("products.urls")),
     path("api/orders/", include("orders.urls")),
     path("api/market-prices/", include("market_prices.urls")),
+    path("api/fpos/", include("fpos.urls")),
+    path("api/farming-assistant/", include("farming_assistant.urls")),
     re_path(
         r"^media/quality_reports/(?P<path>.+)$",
         QualityReportMediaPathView.as_view(),

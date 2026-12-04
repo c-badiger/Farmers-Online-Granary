@@ -804,3 +804,19 @@ class QualityReportAPITests(TestCase):
         self.assertEqual(list_response.status_code, 200)
         self.assertEqual(detail_response.status_code, 200)
         self.assertEqual(detail_response.data["id"], self.product.pk)
+
+    def test_public_product_list_can_filter_by_seller_and_hides_unavailable(self):
+        unavailable_product = self.create_product(self.farmer, "Unavailable")
+        unavailable_product.is_available = False
+        unavailable_product.save(update_fields=["is_available"])
+
+        response = self.client.get(
+            reverse("product-list-create"),
+            {"seller_id": self.farmer.pk},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [item["id"] for item in response.data],
+            [self.product.pk],
+        )

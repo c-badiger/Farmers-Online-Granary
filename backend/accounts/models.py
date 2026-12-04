@@ -50,6 +50,7 @@ class UserProfile(models.Model):
     )
 
     is_verified_farmer = models.BooleanField(default=False)
+    is_public_profile = models.BooleanField(default=False)
 
     preferred_language = models.CharField(
         max_length=20,

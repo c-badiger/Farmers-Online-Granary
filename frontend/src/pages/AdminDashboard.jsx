@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import API from "../api";
 import { AuthenticatedQualityPhoto } from "../components/FarmerProductQuality";
+import AdminFPOConnect from "../components/AdminFPOConnect";
 import "./AdminDashboard.css";
 
 const REVIEW_ACTIONS = [
@@ -191,7 +192,7 @@ function VisualIndicators({ report }) {
   );
 }
 
-function AdminDashboard() {
+function AdminQualityReview() {
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
   const [reports, setReports] = useState([]);
@@ -592,6 +593,44 @@ function AdminDashboard() {
         </section>
       </div>
     </main>
+  );
+}
+
+function AdminDashboard() {
+  const [activeWorkspace, setActiveWorkspace] = useState("quality");
+
+  return (
+    <div className="admin-dashboard-shell">
+      <nav
+        className="admin-dashboard-workspaces"
+        role="tablist"
+        aria-label="Admin workspaces"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeWorkspace === "quality"}
+          className={activeWorkspace === "quality" ? "is-active" : ""}
+          onClick={() => setActiveWorkspace("quality")}
+        >
+          Product Quality
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeWorkspace === "fpos"}
+          className={activeWorkspace === "fpos" ? "is-active" : ""}
+          onClick={() => setActiveWorkspace("fpos")}
+        >
+          FPO Connect
+        </button>
+      </nav>
+      {activeWorkspace === "quality" ? (
+        <AdminQualityReview />
+      ) : (
+        <AdminFPOConnect />
+      )}
+    </div>
   );
 }
 

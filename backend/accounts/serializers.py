@@ -1,4 +1,6 @@
 
+from decimal import Decimal
+
 from rest_framework import serializers
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
@@ -33,6 +35,33 @@ class RegisterSerializer(serializers.ModelSerializer):
     district = serializers.CharField(
         required=False, allow_blank=True, write_only=True
     )
+    farm_name = serializers.CharField(
+        max_length=150,
+        required=False,
+        allow_blank=True,
+        write_only=True,
+    )
+    farming_type = serializers.ChoiceField(
+        choices=UserProfile.FARMING_TYPE_CHOICES,
+        required=False,
+        allow_blank=True,
+        write_only=True,
+    )
+    crops_grown = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        write_only=True,
+    )
+    farm_size = serializers.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        min_value=Decimal("0.01"),
+        required=False,
+        write_only=True,
+        error_messages={
+            "min_value": "Farm size must be greater than zero acres.",
+        },
+    )
 
     class Meta:
         model = User
@@ -46,7 +75,38 @@ class RegisterSerializer(serializers.ModelSerializer):
             "village",
             "taluk",
             "district",
+            "farm_name",
+            "farming_type",
+            "crops_grown",
+            "farm_size",
         ]
+
+    def validate(self, attrs):
+        if attrs.get("role") != "farmer":
+            return attrs
+
+        required_farm_fields = (
+            "farm_name",
+            "village",
+            "taluk",
+            "district",
+            "farming_type",
+            "crops_grown",
+            "farm_size",
+        )
+        errors = {
+            field: "This field is required for farmer registration."
+            for field in required_farm_fields
+            if attrs.get(field) is None
+            or (
+                isinstance(attrs.get(field), str)
+                and not attrs[field].strip()
+            )
+        }
+        if errors:
+            raise serializers.ValidationError(errors)
+
+        return attrs
 
     def create(self, validated_data):
 
@@ -57,6 +117,17 @@ class RegisterSerializer(serializers.ModelSerializer):
             "taluk": validated_data.pop("taluk", ""),
             "district": validated_data.pop("district", ""),
         }
+        farm_profile_data = {
+            field: validated_data.pop(field, default)
+            for field, default in (
+                ("farm_name", ""),
+                ("farming_type", ""),
+                ("crops_grown", ""),
+                ("farm_size", None),
+            )
+        }
+        if profile_data["role"] == "farmer":
+            profile_data.update(farm_profile_data)
 
         password = validated_data.pop("password")
 
@@ -69,19 +140,10 @@ class RegisterSerializer(serializers.ModelSerializer):
         return user
 
     def to_representation(self, instance):
-        data = super().to_representation(instance)
-
-        profile = instance.profile
-
-        data.update({
-            "role": profile.role,
-            "mobile": profile.mobile,
-            "village": profile.village,
-            "taluk": profile.taluk,
-            "district": profile.district,
-        })
-
-        return data
+        return {
+            "username": instance.username,
+            "role": instance.profile.role,
+        }
 
 
 class LoginSerializer(serializers.Serializer):
@@ -131,6 +193,7 @@ class ProfileSerializer(serializers.ModelSerializer):
             "crops_grown",
             "farm_size",
             "is_verified_farmer",
+            "is_public_profile",
             "preferred_language",
             "created_at",
         ]
@@ -140,6 +203,42 @@ class ProfileSerializer(serializers.ModelSerializer):
             "is_verified_farmer",
             "created_at",
         ]
+
+    def validate_is_public_profile(self, value):
+        if self.instance and self.instance.role != "farmer":
+            raise serializers.ValidationError(
+                "Only farmers can change profile visibility."
+            )
+        return value
+
+
+class PublicFarmerProfileSerializer(serializers.ModelSerializer):
+    display_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = UserProfile
+        fields = [
+            "id",
+            "display_name",
+            "farm_name",
+            "village",
+            "taluk",
+            "district",
+            "farming_type",
+            "crops_grown",
+            "farm_size",
+            "is_verified_farmer",
+            "is_public_profile",
+        ]
+        read_only_fields = fields
+
+    def get_display_name(self, profile):
+        name = " ".join(
+            part.strip()
+            for part in (profile.user.first_name, profile.user.last_name)
+            if part and part.strip()
+        )
+        return name or "Farmer"
 
 
 class RequestOTPSerializer(serializers.Serializer):

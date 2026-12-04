@@ -117,6 +117,9 @@ function Navbar() {
         : auth.role === "admin"
           ? "Admin"
         : "User";
+  const isFarmerHub =
+    location.pathname === "/farmers" ||
+    location.pathname.startsWith("/farmers/");
 
   return (
     <header className="market-header">
@@ -250,6 +253,13 @@ function Navbar() {
             className={location.pathname === "/" ? "nav-active" : undefined}
           >
             Marketplace
+          </Link>
+
+          <Link
+            to="/farmers"
+            className={isFarmerHub ? "nav-active" : undefined}
+          >
+            Farmer Profile Hub
           </Link>
 
           <Link
