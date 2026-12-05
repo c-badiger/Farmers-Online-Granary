@@ -158,6 +158,7 @@
   border-radius: 50%;
   background: #e8f2e9;
   font-size: 22px;
+  object-fit: cover;
 }
 
 .fph-card-title {

@@ -136,17 +136,20 @@
   text-align: center;
 }
 
+.crop-seller-entry {
+  padding: 14px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.crop-seller-entry:last-child {
+  border-bottom: none;
+}
+
 .crop-seller-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 14px;
-  padding: 14px 0;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.crop-seller-row:last-child {
-  border-bottom: none;
 }
 
 .crop-seller-row > div {
@@ -169,6 +172,127 @@
   color: #315f38;
   font-size: 16px;
   white-space: nowrap;
+}
+
+.price-comparison-page .supermarket-compare-button,
+.price-comparison-page .supermarket-retry-button {
+  margin-top: 10px;
+  padding: 9px 12px;
+  color: #245b36;
+  background: #edf5e9;
+  border: 1px solid #cfe0c8;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.price-comparison-page .supermarket-compare-button:hover:not(:disabled),
+.price-comparison-page .supermarket-retry-button:hover {
+  background: #deecd8;
+}
+
+.price-comparison-page .supermarket-compare-button:disabled {
+  color: #6b7280;
+  background: #f3f4f6;
+  border-color: #e5e7eb;
+  cursor: wait;
+}
+
+.supermarket-comparison-panel {
+  margin-top: 14px;
+  padding: 16px;
+  background: #f8faf7;
+  border: 1px solid #e2e8df;
+  border-radius: 12px;
+}
+
+.supermarket-comparison-panel h4 {
+  margin: 0 0 12px;
+  color: #1f2937;
+  font-size: 16px;
+}
+
+.supermarket-price-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.supermarket-price-card {
+  min-width: 0;
+  padding: 14px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.supermarket-price-card p {
+  margin: 7px 0;
+  color: #4b5563;
+  overflow-wrap: anywhere;
+}
+
+.supermarket-price-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.supermarket-price-card-header > strong {
+  color: #1f2937;
+  font-size: 15px;
+}
+
+.supermarket-product-name {
+  color: #1f2937 !important;
+  font-weight: 700;
+}
+
+.supermarket-freshness {
+  flex: 0 0 auto;
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.supermarket-freshness--current {
+  color: #245b36;
+  background: #edf5e9;
+}
+
+.supermarket-freshness--stale {
+  color: #765b2b;
+  background: #fff3d4;
+}
+
+.supermarket-freshness--unknown {
+  color: #4b5563;
+  background: #f3f4f6;
+}
+
+.supermarket-price-card a {
+  display: inline-block;
+  margin-top: 5px;
+  color: #245b36;
+  font-weight: 700;
+}
+
+.supermarket-state-message,
+.supermarket-error p {
+  margin: 0;
+  color: #68756b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.supermarket-error p {
+  color: #b91c1c;
 }
 
 .price-empty {
@@ -228,6 +352,14 @@
   .crop-price-stat strong {
     font-size: 14px;
   }
+
+  .supermarket-price-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .supermarket-price-card-header {
+    flex-direction: column;
+  }
 }
 
 
@@ -243,6 +375,108 @@
 
 .apmc-section-header h2 {
   margin: 5px 0;
+}
+
+.apmc-selection-panel {
+  margin-bottom: 22px;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #e2e8df;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+}
+
+.apmc-select-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+.apmc-select-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.apmc-select-field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  color: #1f2937;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 9px;
+  font: inherit;
+}
+
+.apmc-select-field select:focus {
+  border-color: #66875d;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(102, 135, 93, 0.12);
+}
+
+.apmc-select-field select:disabled {
+  color: #9ca3af;
+  background: #f3f4f6;
+  cursor: not-allowed;
+}
+
+.apmc-selection-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.apmc-selection-actions p {
+  margin: 0;
+  color: #68756b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.apmc-view-prices-button {
+  flex: 0 0 auto;
+  padding: 11px 18px;
+  color: #ffffff;
+  background: #39733b;
+  border: 0;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.apmc-view-prices-button:hover:not(:disabled) {
+  background: #2f6031;
+}
+
+.apmc-view-prices-button:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+}
+
+.apmc-selection-message {
+  margin: 14px 0 0;
+  color: #68756b;
+  font-size: 13px;
+}
+
+.apmc-fallback-message {
+  margin-bottom: 18px;
+  padding: 12px 15px;
+  color: #765b2b;
+  background: #fff8e6;
+  border: 1px solid #f0d58a;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .apmc-price-grid {
@@ -299,6 +533,23 @@
 }
 
 @media (max-width: 480px) {
+  .apmc-selection-panel {
+    padding: 16px;
+  }
+
+  .apmc-select-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .apmc-selection-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .apmc-view-prices-button {
+    width: 100%;
+  }
+
   .apmc-price-grid {
     grid-template-columns: 1fr;
   }

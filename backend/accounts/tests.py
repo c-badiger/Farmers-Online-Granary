@@ -1,8 +1,18 @@
+from io import BytesIO
+from tempfile import TemporaryDirectory
+
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.urls import reverse
+from PIL import Image
 
 from accounts.models import UserProfile
+from accounts.validators import (
+    MAX_PROFILE_PICTURE_SIZE,
+    validate_profile_picture,
+)
 from rest_framework.test import APIClient
 
 
@@ -131,6 +141,12 @@ class RegistrationTests(TestCase):
 
 class PublicFarmerProfileAPITests(TestCase):
     def setUp(self):
+        self.media_dir = TemporaryDirectory()
+        self.addCleanup(self.media_dir.cleanup)
+        media_settings = override_settings(MEDIA_ROOT=self.media_dir.name)
+        media_settings.enable()
+        self.addCleanup(media_settings.disable)
+
         self.client = APIClient()
         self.public_farmer = self.create_profile(
             username="public-farmer",
@@ -184,6 +200,15 @@ class PublicFarmerProfileAPITests(TestCase):
             **profile_fields,
         )
 
+    def profile_picture_upload(self, name="farmer.png"):
+        image_data = BytesIO()
+        Image.new("RGB", (4, 4), color="green").save(image_data, format="PNG")
+        return SimpleUploadedFile(
+            name,
+            image_data.getvalue(),
+            content_type="image/png",
+        )
+
     def test_public_listing_excludes_private_profiles_and_customers(self):
         response = self.client.get(reverse("public-farmer-list"))
 
@@ -192,10 +217,12 @@ class PublicFarmerProfileAPITests(TestCase):
         self.assertEqual(profile_ids, [self.public_farmer.pk])
         self.assertNotIn(self.private_farmer.pk, profile_ids)
         self.assertNotIn(self.customer.pk, profile_ids)
+        self.assertEqual(response.data[0]["mobile"], "1111111111")
         for item in response.data:
-            self.assertNotIn("mobile", item)
             self.assertNotIn("email", item)
             self.assertNotIn("password", item)
+            self.assertNotIn("token", item)
+            self.assertNotIn("auth_token", item)
 
     def test_public_listing_search_and_filters(self):
         list_url = reverse("public-farmer-list")
@@ -229,14 +256,16 @@ class PublicFarmerProfileAPITests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["display_name"], "Asha Rao")
         self.assertEqual(response.data["farm_name"], "Sunrise Farm")
+        self.assertEqual(response.data["mobile"], "1111111111")
         self.assertTrue(response.data["is_verified_farmer"])
         self.assertTrue(response.data["is_public_profile"])
         for private_field in (
-            "mobile",
             "email",
             "password",
             "user",
             "preferred_language",
+            "token",
+            "auth_token",
         ):
             self.assertNotIn(private_field, response.data)
 
@@ -286,6 +315,167 @@ class PublicFarmerProfileAPITests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.customer.refresh_from_db()
         self.assertFalse(self.customer.is_public_profile)
+
+    def test_farmer_can_upload_profile_picture_for_public_display(self):
+        self.client.force_authenticate(self.public_farmer.user)
+
+        response = self.client.patch(
+            reverse("profile"),
+            {"profile_picture": self.profile_picture_upload()},
+            format="multipart",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("/media/profile_pictures/", response.data["profile_picture"])
+        self.public_farmer.refresh_from_db()
+        self.assertTrue(self.public_farmer.profile_picture.storage.exists(
+            self.public_farmer.profile_picture.name
+        ))
+        original_picture_name = self.public_farmer.profile_picture.name
+
+        replacement_response = self.client.patch(
+            reverse("profile"),
+            {
+                "profile_picture": self.profile_picture_upload(
+                    name="replacement.png"
+                )
+            },
+            format="multipart",
+        )
+        self.assertEqual(replacement_response.status_code, 200)
+        self.public_farmer.refresh_from_db()
+        self.assertNotEqual(
+            self.public_farmer.profile_picture.name,
+            original_picture_name,
+        )
+        self.assertFalse(
+            self.public_farmer.profile_picture.storage.exists(
+                original_picture_name
+            )
+        )
+
+        public_response = self.client.get(
+            reverse(
+                "public-farmer-detail",
+                kwargs={"pk": self.public_farmer.pk},
+            )
+        )
+        self.assertEqual(public_response.status_code, 200)
+        self.assertIn(
+            "/media/profile_pictures/",
+            public_response.data["profile_picture"],
+        )
+    def test_profile_picture_rejects_invalid_image_and_oversized_file(self):
+        self.client.force_authenticate(self.public_farmer.user)
+        uploads = (
+            SimpleUploadedFile(
+                "not-an-image.jpg",
+                b"not an image",
+                content_type="image/jpeg",
+            ),
+            SimpleUploadedFile(
+                "too-large.png",
+                b"x" * (MAX_PROFILE_PICTURE_SIZE + 1),
+                content_type="image/png",
+            ),
+        )
+
+        for upload in uploads:
+            with self.subTest(filename=upload.name):
+                response = self.client.patch(
+                    reverse("profile"),
+                    {"profile_picture": upload},
+                    format="multipart",
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("profile_picture", response.data)
+
+        with self.assertRaises(ValidationError):
+            validate_profile_picture(
+                SimpleUploadedFile(
+                    "too-large.png",
+                    b"x" * (MAX_PROFILE_PICTURE_SIZE + 1),
+                    content_type="image/png",
+                )
+            )
+
+    def test_farmer_can_remove_profile_picture_and_file(self):
+        self.client.force_authenticate(self.public_farmer.user)
+        upload_response = self.client.patch(
+            reverse("profile"),
+            {"profile_picture": self.profile_picture_upload()},
+            format="multipart",
+        )
+        self.assertEqual(upload_response.status_code, 200)
+        self.public_farmer.refresh_from_db()
+        picture_name = self.public_farmer.profile_picture.name
+
+        response = self.client.patch(
+            reverse("profile"),
+            {"profile_picture": None},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.public_farmer.refresh_from_db()
+        self.assertFalse(self.public_farmer.profile_picture)
+        self.assertFalse(
+            self.public_farmer.profile_picture.storage.exists(picture_name)
+        )
+
+    def test_farmer_can_update_mobile_and_uniqueness_is_preserved(self):
+        self.client.force_authenticate(self.public_farmer.user)
+        response = self.client.patch(
+            reverse("profile"),
+            {"mobile": "4444444444"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["mobile"], "4444444444")
+        public_response = self.client.get(
+            reverse(
+                "public-farmer-detail",
+                kwargs={"pk": self.public_farmer.pk},
+            )
+        )
+        self.assertEqual(public_response.data["mobile"], "4444444444")
+
+        duplicate_response = self.client.patch(
+            reverse("profile"),
+            {"mobile": self.private_farmer.mobile},
+            format="json",
+        )
+        self.assertEqual(duplicate_response.status_code, 400)
+        self.assertIn("mobile", duplicate_response.data)
+
+    def test_customer_cannot_edit_farmer_profile_fields_or_picture(self):
+        self.client.force_authenticate(self.customer.user)
+
+        response = self.client.patch(
+            reverse("profile"),
+            {
+                "farm_name": "Customer Farm",
+                "profile_picture": self.profile_picture_upload(),
+            },
+            format="multipart",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.customer.farm_name, "")
+        self.assertFalse(self.customer.profile_picture)
+
+        response = self.client.patch(
+            reverse(
+                "public-farmer-detail",
+                kwargs={"pk": self.public_farmer.pk},
+            ),
+            {"farm_name": "Changed Farm"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 405)
+        self.public_farmer.refresh_from_db()
+        self.assertEqual(self.public_farmer.farm_name, "Sunrise Farm")
 
 
 class LoginRoleTests(TestCase):

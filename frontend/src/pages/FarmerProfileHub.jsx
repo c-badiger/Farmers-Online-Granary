@@ -294,9 +294,20 @@ function FarmerProfileHub() {
                   return (
                     <article className="fph-farmer-card" key={farmer.id}>
                       <div className="fph-card-heading">
-                        <div className="fph-avatar" aria-hidden="true">
-                          🌱
-                        </div>
+                        {farmer.profile_picture ? (
+                          <img
+                            className="fph-avatar"
+                            src={farmer.profile_picture}
+                            alt={`${farmer.display_name} profile`}
+                          />
+                        ) : (
+                          <div
+                            className="fph-avatar"
+                            aria-label="Default farmer avatar"
+                          >
+                            🌱
+                          </div>
+                        )}
                         <div className="fph-card-title">
                           <h2>{farmer.display_name}</h2>
                           {farmName && <p>{farmName}</p>}

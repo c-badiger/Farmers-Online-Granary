@@ -1,4 +1,3 @@
-
 from django.contrib import admin
 from .models import UserProfile
 
@@ -34,24 +33,19 @@ class UserProfileAdmin(admin.ModelAdmin):
     list_editable = ("is_verified_farmer",)
 
     fieldsets = (
-        ("Account Information", {
-            "fields": ("user", "role", "mobile")
-        }),
-        ("Location", {
-            "fields": ("village", "taluk", "district")
-        }),
-        ("Farm Details", {
-            "fields": (
-                "farm_name",
-                "farming_type",
-                "crops_grown",
-                "farm_size",
-            )
-        }),
-        ("Verification", {
-            "fields": ("is_verified_farmer",)
-        }),
-        ("Preferences", {
-            "fields": ("preferred_language",)
-        }),
+        ("Account Information", {"fields": ("user", "role", "mobile")}),
+        ("Location", {"fields": ("village", "taluk", "district")}),
+        (
+            "Farm Details",
+            {
+                "fields": (
+                    "farm_name",
+                    "farming_type",
+                    "crops_grown",
+                    "farm_size",
+                )
+            },
+        ),
+        ("Verification", {"fields": ("is_verified_farmer",)}),
+        ("Preferences", {"fields": ("preferred_language",)}),
     )

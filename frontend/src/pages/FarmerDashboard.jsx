@@ -20,6 +20,7 @@ const LANGUAGE_OPTIONS = [
 
 const PROFILE_FIELD_LABELS = {
   mobile: "Mobile Number",
+  profile_picture: "Profile Picture",
   preferred_language: "Preferred Language",
   farm_name: "Farm Name",
   farming_type: "Farming Type",
@@ -103,6 +104,11 @@ function FarmerDashboard() {
   const [farmVisibilitySaving, setFarmVisibilitySaving] = useState(false);
   const [farmVisibilityError, setFarmVisibilityError] = useState("");
   const [farmVisibilitySuccess, setFarmVisibilitySuccess] = useState("");
+  const [profilePictureFile, setProfilePictureFile] = useState(null);
+  const [profilePicturePreview, setProfilePicturePreview] = useState("");
+  const [profilePictureSaving, setProfilePictureSaving] = useState(false);
+  const [profilePictureError, setProfilePictureError] = useState("");
+  const [profilePictureSuccess, setProfilePictureSuccess] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -119,6 +125,12 @@ function FarmerDashboard() {
   const [advisorResult, setAdvisorResult] = useState(null);
   const [advisorError, setAdvisorError] = useState("");
   const [advisorLoading, setAdvisorLoading] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (profilePicturePreview) URL.revokeObjectURL(profilePicturePreview);
+    };
+  }, [profilePicturePreview]);
 
   // ORDER FILTER
   const [orderFilter, setOrderFilter] = useState("all");
@@ -204,6 +216,85 @@ function FarmerDashboard() {
       );
     } finally {
       setFarmVisibilitySaving(false);
+    }
+  };
+
+  const handleProfilePictureSelect = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setProfilePictureError("Choose a JPG, PNG, or WEBP image.");
+      event.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setProfilePictureError("The profile picture must be 5 MB or smaller.");
+      event.target.value = "";
+      return;
+    }
+
+    setProfilePictureFile(file);
+    setProfilePicturePreview(URL.createObjectURL(file));
+    setProfilePictureError("");
+    setProfilePictureSuccess("");
+  };
+
+  const handleProfilePictureUpload = async () => {
+    if (!profilePictureFile || profilePictureSaving) return;
+
+    const token = localStorage.getItem("token");
+    const payload = new FormData();
+    payload.append("profile_picture", profilePictureFile);
+    setProfilePictureSaving(true);
+    setProfilePictureError("");
+    setProfilePictureSuccess("");
+
+    try {
+      const response = await API.patch("accounts/profile/", payload, {
+        headers: { Authorization: `Token ${token}` },
+      });
+      setProfile(response.data);
+      setProfilePictureFile(null);
+      setProfilePicturePreview("");
+      setProfilePictureSuccess("Profile picture updated successfully.");
+    } catch (err) {
+      console.error("Profile picture upload failed:", err);
+      setProfilePictureError(
+        formatProfileError(err.response?.data) ||
+          "Unable to upload profile picture. Please try again.",
+      );
+    } finally {
+      setProfilePictureSaving(false);
+    }
+  };
+
+  const handleProfilePictureRemove = async () => {
+    if (!profile?.profile_picture || profilePictureSaving) return;
+
+    const token = localStorage.getItem("token");
+    setProfilePictureSaving(true);
+    setProfilePictureError("");
+    setProfilePictureSuccess("");
+
+    try {
+      const response = await API.patch(
+        "accounts/profile/",
+        { profile_picture: null },
+        { headers: { Authorization: `Token ${token}` } },
+      );
+      setProfile(response.data);
+      setProfilePictureFile(null);
+      setProfilePicturePreview("");
+      setProfilePictureSuccess("Profile picture removed.");
+    } catch (err) {
+      console.error("Profile picture removal failed:", err);
+      setProfilePictureError(
+        formatProfileError(err.response?.data) ||
+          "Unable to remove profile picture. Please try again.",
+      );
+    } finally {
+      setProfilePictureSaving(false);
     }
   };
 
@@ -1396,6 +1487,94 @@ function FarmerDashboard() {
 
               {profile && (
                 <>
+                  <section className="fd-profile-card fd-farm-photo-card">
+                    <h2 className="fd-farm-section-title">Profile Picture</h2>
+                    <div className="fd-farm-photo-content">
+                      {profilePicturePreview || profile.profile_picture ? (
+                        <img
+                          className="fd-farm-photo-preview"
+                          src={
+                            profilePicturePreview || profile.profile_picture
+                          }
+                          alt="Farmer profile"
+                        />
+                      ) : (
+                        <div
+                          className="fd-farm-photo-preview fd-farm-photo-default"
+                          aria-label="Default farmer avatar"
+                        >
+                          🌱
+                        </div>
+                      )}
+                      <div className="fd-farm-photo-controls">
+                        <label htmlFor="farm-profile-picture">
+                          Upload a profile picture
+                        </label>
+                        <input
+                          id="farm-profile-picture"
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={handleProfilePictureSelect}
+                          disabled={profilePictureSaving}
+                        />
+                        <p>
+                          JPG, PNG, or WEBP. Maximum file size: 5 MB. This
+                          picture appears publicly only when your farm profile
+                          is public.
+                        </p>
+                        {profilePictureError && (
+                          <p className="fd-error" role="alert">
+                            {profilePictureError}
+                          </p>
+                        )}
+                        {profilePictureSuccess && (
+                          <p className="fd-success" role="status">
+                            {profilePictureSuccess}
+                          </p>
+                        )}
+                        <div className="fd-form-actions">
+                          {profilePictureFile && (
+                            <>
+                              <button
+                                type="button"
+                                className="fd-save-btn"
+                                onClick={handleProfilePictureUpload}
+                                disabled={profilePictureSaving}
+                              >
+                                {profilePictureSaving
+                                  ? "Uploading..."
+                                  : "Upload picture"}
+                              </button>
+                              <button
+                                type="button"
+                                className="fd-cancel-btn"
+                                onClick={() => {
+                                  setProfilePictureFile(null);
+                                  setProfilePicturePreview("");
+                                }}
+                                disabled={profilePictureSaving}
+                              >
+                                Cancel selection
+                              </button>
+                            </>
+                          )}
+                          {profile.profile_picture && !profilePictureFile && (
+                            <button
+                              type="button"
+                              className="fd-cancel-btn"
+                              onClick={handleProfilePictureRemove}
+                              disabled={profilePictureSaving}
+                            >
+                              {profilePictureSaving
+                                ? "Removing..."
+                                : "Remove picture"}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
                   <section className="fd-profile-card fd-farm-details-card">
                     <h2 className="fd-farm-section-title">Farm Details</h2>
                     <div className="fd-profile-grid">

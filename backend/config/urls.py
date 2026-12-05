@@ -16,6 +16,10 @@ urlpatterns = [
     path("api/market-prices/", include("market_prices.urls")),
     path("api/fpos/", include("fpos.urls")),
     path("api/farming-assistant/", include("farming_assistant.urls")),
+    path(
+        "api/supermarket-prices/",
+        include("supermarket_prices.urls"),
+    ),
     re_path(
         r"^media/quality_reports/(?P<path>.+)$",
         QualityReportMediaPathView.as_view(),
@@ -24,4 +28,11 @@ urlpatterns = [
 ]
 
 if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    urlpatterns += static(
+        settings.MEDIA_URL + "profile_pictures/",
+        document_root=settings.MEDIA_ROOT / "profile_pictures",
+    )
+    urlpatterns += static(
+        settings.MEDIA_URL + "products/",
+        document_root=settings.MEDIA_ROOT / "products",
+    )

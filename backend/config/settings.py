@@ -90,6 +90,7 @@ INSTALLED_APPS = [
     'market_prices',
     "fpos",
     "farming_assistant",
+    "supermarket_prices",
 ]
 
 OLLAMA_BASE_URL = os.environ.get(

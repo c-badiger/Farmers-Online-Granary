@@ -51,6 +51,7 @@
   border-radius: 50%;
   background: #e8f2e9;
   font-size: 32px;
+  object-fit: cover;
 }
 
 .fpp-profile-heading > div:nth-child(2) {
@@ -126,6 +127,22 @@
   line-height: 1.55;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+.fpp-profile-facts dd a {
+  color: #1c5438;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.fpp-profile-facts dd a:hover {
+  text-decoration: underline;
+}
+
+.fpp-profile-facts dd a:focus-visible {
+  border-radius: 3px;
+  outline: 3px solid #88b88d;
+  outline-offset: 3px;
 }
 
 .fpp-products-section {

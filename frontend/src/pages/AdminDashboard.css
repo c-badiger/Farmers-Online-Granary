@@ -12,6 +12,7 @@
 
 .admin-dashboard-workspaces {
   display: flex;
+  flex-wrap: wrap;
   max-width: 1440px;
   gap: 8px;
   margin: 0 auto;

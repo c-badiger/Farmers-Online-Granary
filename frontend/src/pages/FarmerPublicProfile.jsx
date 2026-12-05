@@ -236,9 +236,20 @@ function FarmerPublicProfile() {
 
         <section className="fpp-profile-card">
           <div className="fpp-profile-heading">
-            <div className="fpp-profile-avatar" aria-hidden="true">
-              🌱
-            </div>
+            {profile.profile_picture ? (
+              <img
+                className="fpp-profile-avatar"
+                src={profile.profile_picture}
+                alt={`${profile.display_name} profile`}
+              />
+            ) : (
+              <div
+                className="fpp-profile-avatar"
+                aria-label="Default farmer avatar"
+              >
+                🌱
+              </div>
+            )}
             <div>
               <p className="fpp-eyebrow">FARMER PROFILE</p>
               <h1>{profile.display_name}</h1>
@@ -278,6 +289,14 @@ function FarmerPublicProfile() {
               <div>
                 <dt>Farm size</dt>
                 <dd>{profile.farm_size} acres</dd>
+              </div>
+            )}
+            {profile.mobile && (
+              <div>
+                <dt>Mobile</dt>
+                <dd>
+                  <a href={`tel:${profile.mobile}`}>{profile.mobile}</a>
+                </dd>
               </div>
             )}
           </dl>

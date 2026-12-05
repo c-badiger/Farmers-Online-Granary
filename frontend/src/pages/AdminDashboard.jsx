@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import API from "../api";
 import { AuthenticatedQualityPhoto } from "../components/FarmerProductQuality";
 import AdminFPOConnect from "../components/AdminFPOConnect";
+import AdminSupermarketPrices from "../components/AdminSupermarketPrices";
 import "./AdminDashboard.css";
 
 const REVIEW_ACTIONS = [
@@ -624,11 +625,24 @@ function AdminDashboard() {
         >
           FPO Connect
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeWorkspace === "supermarket-prices"}
+          className={
+            activeWorkspace === "supermarket-prices" ? "is-active" : ""
+          }
+          onClick={() => setActiveWorkspace("supermarket-prices")}
+        >
+          Supermarket Prices
+        </button>
       </nav>
       {activeWorkspace === "quality" ? (
         <AdminQualityReview />
-      ) : (
+      ) : activeWorkspace === "fpos" ? (
         <AdminFPOConnect />
+      ) : (
+        <AdminSupermarketPrices />
       )}
     </div>
   );

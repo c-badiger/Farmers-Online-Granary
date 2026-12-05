@@ -185,6 +185,7 @@ class ProfileSerializer(serializers.ModelSerializer):
             "email",
             "role",
             "mobile",
+            "profile_picture",
             "village",
             "taluk",
             "district",
@@ -204,6 +205,37 @@ class ProfileSerializer(serializers.ModelSerializer):
             "created_at",
         ]
 
+    def validate(self, attrs):
+        if self.instance and self.instance.role != "farmer":
+            farmer_fields = {
+                "farm_name",
+                "farming_type",
+                "crops_grown",
+                "farm_size",
+                "village",
+                "taluk",
+                "district",
+                "profile_picture",
+                "is_public_profile",
+            }
+            if farmer_fields.intersection(attrs):
+                raise serializers.ValidationError(
+                    "Only farmers can update farm profile details."
+                )
+        return attrs
+
+    def update(self, instance, validated_data):
+        old_picture = instance.profile_picture
+        updated_instance = super().update(instance, validated_data)
+        new_picture = updated_instance.profile_picture
+
+        if old_picture and (
+            not new_picture or old_picture.name != new_picture.name
+        ):
+            old_picture.delete(save=False)
+
+        return updated_instance
+
     def validate_is_public_profile(self, value):
         if self.instance and self.instance.role != "farmer":
             raise serializers.ValidationError(
@@ -220,6 +252,8 @@ class PublicFarmerProfileSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "display_name",
+            "profile_picture",
+            "mobile",
             "farm_name",
             "village",
             "taluk",
