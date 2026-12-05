@@ -274,6 +274,16 @@ function Navbar() {
           </Link>
 
           <Link to="/price-comparison">Market Insights</Link>
+          <Link
+  to="/harvest-planner"
+  className={
+    location.pathname === "/harvest-planner"
+      ? "nav-active"
+      : undefined
+  }
+>
+  Harvest & Demand Planner
+</Link>
         </div>
 
         <div className="market-location-label">

@@ -1,3 +1,4 @@
+
 import Checkout from "./pages/Checkout";
 import PriceComparison from "./pages/PriceComparison";
 import Cart from "./pages/Cart";
@@ -6,6 +7,7 @@ import Navbar from "./components/Navbar";
 import { useEffect, useState } from "react";
 import API from "./api";
 import "./App.css";
+
 import {
   BrowserRouter,
   Routes,
@@ -14,6 +16,7 @@ import {
   Navigate,
   useSearchParams,
 } from "react-router-dom";
+
 import ProductDetails from "./pages/ProductDetails";
 import FarmerProfileHub from "./pages/FarmerProfileHub";
 import FarmerPublicProfile from "./pages/FarmerPublicProfile";
@@ -21,6 +24,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ForgotPassword from "./pages/ForgotPassword";
 import CustomerDashboard from "./pages/CustomerDashboard";
+import HarvestDemandPlanner from "./pages/HarvestDemandPlanner";
 import AdminDashboard from "./pages/AdminDashboard";
 
 const CATEGORY_PILLS = [
@@ -83,11 +87,13 @@ function MarketplacePage() {
   const handleSearchChange = (value) => {
     setSearch(value);
     const nextParams = new URLSearchParams(searchParams);
+
     if (value.trim()) {
       nextParams.set("search", value);
     } else {
       nextParams.delete("search");
     }
+
     setSearchParams(nextParams, { replace: true });
   };
 
@@ -96,6 +102,7 @@ function MarketplacePage() {
     setCategory("");
     setDistrict("");
     setOrdering("");
+
     const nextParams = new URLSearchParams(searchParams);
     nextParams.delete("search");
     setSearchParams(nextParams, { replace: true });
@@ -180,10 +187,8 @@ function MarketplacePage() {
 
   return (
     <div className="app marketplace-page">
-      {/* NAVBAR */}
       <Navbar />
 
-      {/* HERO BANNER */}
       <section className="market-hero">
         <div className="market-hero-inner">
           <div className="market-hero-content">
@@ -229,7 +234,6 @@ function MarketplacePage() {
         </div>
       </section>
 
-      {/* MARKETPLACE */}
       <main className="market-main" id="market-products">
         <section className="market-section-heading">
           <div>
@@ -251,9 +255,12 @@ function MarketplacePage() {
           </div>
         </section>
 
-        {/* FILTER BAR */}
         <section className="market-filter-panel">
-          <div className="market-category-pills" role="group" aria-label="Category filter">
+          <div
+            className="market-category-pills"
+            role="group"
+            aria-label="Category filter"
+          >
             {CATEGORY_PILLS.map((pill) => (
               <button
                 key={pill.label}
@@ -316,7 +323,6 @@ function MarketplacePage() {
           )}
         </section>
 
-        {/* PRODUCTS */}
         {loading && (
           <div className="market-message">
             <span>🌱</span>
@@ -357,6 +363,7 @@ function MarketplacePage() {
                 .map((part) => part?.trim())
                 .filter(Boolean)
                 .join(", ");
+
               const inStock = Number(product.quantity) > 0;
               const feedback = cardFeedback[product.id];
 
@@ -423,11 +430,13 @@ function MarketplacePage() {
                             </span>
                           )}
                         </div>
+
                         {farmName && (
                           <span className="market-farmer-farm">
                             {farmName}
                           </span>
                         )}
+
                         {farmerLocation && (
                           <span className="market-farmer-location">
                             📍 {farmerLocation}
@@ -466,13 +475,14 @@ function MarketplacePage() {
         )}
       </main>
 
-      {/* FOOTER */}
       <footer className="market-footer">
         <div className="market-footer-brand">
           <span>🌾</span>
           <strong>Farmer&apos;s Online Granary</strong>
         </div>
-        <p>Connecting Karnataka farmers and customers, one harvest at a time.</p>
+        <p>
+          Connecting Karnataka farmers and customers, one harvest at a time.
+        </p>
         <span className="market-footer-copy">
           © Farmer&apos;s Online Granary
         </span>
@@ -494,6 +504,7 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/customer/dashboard" element={<CustomerDashboard />} />
         <Route path="/farmer/dashboard" element={<FarmerDashboard />} />
+
         <Route
           path="/admin-dashboard"
           element={
@@ -502,9 +513,16 @@ function App() {
             </AdminRoute>
           }
         />
+
         <Route path="/cart" element={<Cart />} />
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/price-comparison" element={<PriceComparison />} />
+
+        {/* Harvest Demand Planner */}
+        <Route
+          path="/harvest-planner"
+          element={<HarvestDemandPlanner />}
+        />
       </Routes>
     </BrowserRouter>
   );

@@ -1,0 +1,451 @@
+
+.harvest-planner-page {
+  min-height: 100vh;
+  background: #f5f7f1;
+  color: #1d3525;
+}
+
+.harvest-planner-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+.harvest-planner-header {
+  padding: 40px;
+  border-radius: 18px;
+  background: #163f2b;
+  color: #ffffff;
+  margin-bottom: 30px;
+}
+
+.harvest-planner-header span {
+  color: #c8e69a;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.harvest-planner-header h1 {
+  margin: 14px 0;
+  font-size: 34px;
+}
+
+.harvest-planner-header p {
+  color: #e0eadf;
+  line-height: 1.7;
+  max-width: 650px;
+}
+
+.harvest-planner-sections {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.harvest-planner-card {
+  background: #ffffff;
+  border: 1px solid #e0e8dc;
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 0 5px 18px rgba(22, 63, 43, 0.06);
+}
+
+.harvest-planner-card h2 {
+  color: #163f2b;
+  font-size: 19px;
+  margin: 0 0 12px;
+}
+
+.harvest-planner-card p {
+  color: #647565;
+  line-height: 1.6;
+  margin: 0;
+}
+
+@media (max-width: 800px) {
+  .harvest-planner-sections {
+    grid-template-columns: 1fr;
+  }
+
+  .harvest-planner-header {
+    padding: 28px;
+  }
+
+  .harvest-planner-header h1 {
+    font-size: 26px;
+  }
+}
+
+/* HARVEST PLAN MANAGEMENT */
+
+.harvest-planner-manager,
+.harvest-plan-list {
+  margin-top: 28px;
+}
+
+.harvest-planner-manager h2,
+.harvest-plan-list h2 {
+  color: #163f2b;
+  margin-top: 0;
+  margin-bottom: 22px;
+}
+
+.harvest-plan-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.harvest-plan-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #294c34;
+  font-weight: 600;
+}
+
+.harvest-plan-form input,
+.harvest-plan-form select,
+.harvest-plan-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #d6e1d3;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #1d3525;
+  font: inherit;
+}
+
+.harvest-plan-form input:focus,
+.harvest-plan-form select:focus,
+.harvest-plan-form textarea:focus {
+  outline: 2px solid #8bbd78;
+  border-color: #397348;
+}
+
+.harvest-plan-notes {
+  grid-column: 1 / -1;
+}
+
+.harvest-plan-form textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+.harvest-plan-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.harvest-plan-actions button,
+.harvest-plan-item-actions button {
+  border: none;
+  border-radius: 8px;
+  padding: 11px 20px;
+  background: #245c3a;
+  color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.harvest-plan-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.harvest-plan-actions .harvest-cancel-button {
+  background: #647565;
+}
+
+.harvest-error {
+  margin-top: 16px;
+  color: #b42318;
+  font-weight: 600;
+}
+
+.harvest-success {
+  margin-top: 16px;
+  color: #237342;
+  font-weight: 600;
+}
+
+.harvest-plan-items {
+  display: grid;
+  gap: 16px;
+}
+
+.harvest-plan-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+  border: 1px solid #e0e8dc;
+  border-radius: 12px;
+  background: #fbfdf9;
+}
+
+.harvest-plan-item h3 {
+  margin: 0 0 10px;
+  color: #163f2b;
+}
+
+.harvest-plan-item p {
+  margin: 6px 0;
+  color: #647565;
+}
+
+.harvest-plan-item-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.harvest-plan-item-actions .harvest-delete-button {
+  background: #a83232;
+}
+
+@media (max-width: 650px) {
+  .harvest-plan-form {
+    grid-template-columns: 1fr;
+  }
+
+  .harvest-plan-notes,
+  .harvest-plan-actions {
+    grid-column: auto;
+  }
+
+  .harvest-plan-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+/* ADVANCE BOOKING ADDRESS AND DELIVERY TRACKING */
+
+.harvest-plan-booking {
+  width: 280px;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.harvest-plan-booking label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #294c34;
+  font-weight: 600;
+}
+
+.harvest-plan-booking input,
+.harvest-plan-booking textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #d6e1d3;
+  border-radius: 9px;
+  background: #fff;
+  color: #1d3525;
+  font: inherit;
+}
+
+.harvest-plan-booking textarea {
+  resize: vertical;
+  min-height: 85px;
+}
+
+.harvest-plan-booking input:focus,
+.harvest-plan-booking textarea:focus {
+  outline: 2px solid #8bbd78;
+  border-color: #397348;
+}
+
+.harvest-plan-booking button,
+.harvest-delivery-controls button,
+.harvest-refresh-button {
+  border: none;
+  border-radius: 9px;
+  padding: 11px 18px;
+  background: #245c3a;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.harvest-plan-booking button:hover,
+.harvest-delivery-controls button:hover,
+.harvest-refresh-button:hover {
+  background: #163f2b;
+  transform: translateY(-1px);
+}
+
+.harvest-plan-booking button:disabled,
+.harvest-delivery-controls button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.harvest-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.harvest-section-heading h2 {
+  margin: 0;
+}
+
+.harvest-refresh-button {
+  background: #e7f1e4;
+  color: #245c3a;
+  border: 1px solid #cbdcc5;
+}
+
+.harvest-refresh-button:hover {
+  background: #d5e8ce;
+  color: #163f2b;
+}
+
+.harvest-booking-card,
+.harvest-farmer-order-card {
+  flex-wrap: wrap;
+}
+
+.harvest-booking-details {
+  flex: 1;
+  min-width: 240px;
+}
+
+.harvest-delivery-tracker {
+  width: 100%;
+  margin-top: 20px;
+  padding: 22px;
+  border-radius: 13px;
+  background: #f5f9f2;
+  border: 1px solid #dce9d7;
+}
+
+.harvest-tracker-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.harvest-tracker-heading h3 {
+  margin: 0;
+  color: #163f2b;
+}
+
+.harvest-status-pill {
+  display: inline-block;
+  padding: 7px 13px;
+  border-radius: 30px;
+  background: #dcefd4;
+  color: #245c3a;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.harvest-tracking-steps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.harvest-tracking-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  text-align: center;
+  color: #849187;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.harvest-step-marker {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #cbd5c8;
+  border-radius: 50%;
+  background: white;
+  color: #758276;
+  font-weight: 800;
+}
+
+.harvest-tracking-step.completed {
+  color: #245c3a;
+}
+
+.harvest-tracking-step.completed .harvest-step-marker {
+  background: #245c3a;
+  border-color: #245c3a;
+  color: white;
+}
+
+.harvest-tracking-step.current .harvest-step-marker {
+  outline: 4px solid #d5e8ce;
+}
+
+.harvest-step-label {
+  line-height: 1.4;
+}
+
+.harvest-delivery-controls {
+  min-width: 220px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #f0f7ed;
+  border: 1px solid #d5e6ce;
+}
+
+.harvest-delivery-controls p {
+  margin: 0 0 12px;
+}
+
+.harvest-payment-warning {
+  padding: 12px 15px;
+  border-radius: 9px;
+  background: #fff7e5;
+  color: #8a5b12 !important;
+  font-weight: 600;
+}
+
+@media (max-width: 800px) {
+  .harvest-plan-booking {
+    width: 100%;
+  }
+
+  .harvest-tracking-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .harvest-tracking-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .harvest-delivery-tracker {
+    padding: 15px;
+  }
+}
