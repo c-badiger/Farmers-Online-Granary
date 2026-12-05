@@ -1,4 +1,7 @@
 import FarmerProductManager from "../components/FarmerProductManager";
+import FarmerProductQuality from "../components/FarmerProductQuality";
+import FarmingAssistant from "../components/FarmingAssistant";
+import FpoConnect from "../components/FpoConnect";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import API from "../api";
@@ -17,6 +20,7 @@ const LANGUAGE_OPTIONS = [
 
 const PROFILE_FIELD_LABELS = {
   mobile: "Mobile Number",
+  profile_picture: "Profile Picture",
   preferred_language: "Preferred Language",
   farm_name: "Farm Name",
   farming_type: "Farming Type",
@@ -74,8 +78,12 @@ function formatProfileError(data) {
 // NAV ITEMS
 const NAV_ITEMS = [
   { key: "products", label: "My Products", icon: "🌾" },
+  { key: "product-quality", label: "Product Quality", icon: "🔎" },
+  { key: "fpo-connect", label: "FPO Connect", icon: "🤝" },
+  { key: "farming-assistant", label: "AI Farming Assistant", icon: "🌱" },
   { key: "orders", label: "My Orders", icon: "📦" },
   { key: "profile", label: "Profile", icon: "👨‍🌾" },
+  { key: "farm-profile", label: "My Farm Profile", icon: "🏡" },
   { key: "price-advisor", label: "Fair Price Advisor", icon: "💰" },
 ];
 
@@ -92,6 +100,15 @@ function FarmerDashboard() {
   const [profileForm, setProfileForm] = useState({});
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileSuccess, setProfileSuccess] = useState("");
+  const [farmVisibilityChoice, setFarmVisibilityChoice] = useState(null);
+  const [farmVisibilitySaving, setFarmVisibilitySaving] = useState(false);
+  const [farmVisibilityError, setFarmVisibilityError] = useState("");
+  const [farmVisibilitySuccess, setFarmVisibilitySuccess] = useState("");
+  const [profilePictureFile, setProfilePictureFile] = useState(null);
+  const [profilePicturePreview, setProfilePicturePreview] = useState("");
+  const [profilePictureSaving, setProfilePictureSaving] = useState(false);
+  const [profilePictureError, setProfilePictureError] = useState("");
+  const [profilePictureSuccess, setProfilePictureSuccess] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -109,6 +126,12 @@ function FarmerDashboard() {
   const [advisorError, setAdvisorError] = useState("");
   const [advisorLoading, setAdvisorLoading] = useState(false);
 
+  useEffect(() => {
+    return () => {
+      if (profilePicturePreview) URL.revokeObjectURL(profilePicturePreview);
+    };
+  }, [profilePicturePreview]);
+
   // ORDER FILTER
   const [orderFilter, setOrderFilter] = useState("all");
 
@@ -125,9 +148,153 @@ function FarmerDashboard() {
 
       setProfile(response.data);
       setProfileError("");
+      setFarmVisibilityChoice(null);
     } catch (err) {
       console.error("Fetching farmer profile failed:", err);
       setProfileError("Unable to load farmer profile.");
+    }
+  };
+
+  const handleFarmVisibilityChange = (e) => {
+    setFarmVisibilityChoice(e.target.value === "public");
+    setFarmVisibilityError("");
+    setFarmVisibilitySuccess("");
+  };
+
+  const handleFarmVisibilitySave = async (e) => {
+    e.preventDefault();
+    if (farmVisibilitySaving) return;
+
+    if (
+      !profile ||
+      typeof profile.is_public_profile !== "boolean" ||
+      typeof farmVisibilityChoice !== "boolean"
+    ) {
+      setFarmVisibilityError(
+        "Your current visibility setting could not be loaded. Refresh your profile and try again."
+      );
+      return;
+    }
+
+    if (farmVisibilityChoice === profile.is_public_profile) return;
+
+    const token = localStorage.getItem("token");
+    setFarmVisibilitySaving(true);
+    setFarmVisibilityError("");
+    setFarmVisibilitySuccess("");
+
+    try {
+      const response = await API.patch(
+        "accounts/profile/",
+        { is_public_profile: farmVisibilityChoice },
+        {
+          headers: {
+            Authorization: `Token ${token}`,
+          },
+        },
+      );
+      const savedVisibility =
+        typeof response.data?.is_public_profile === "boolean"
+          ? response.data.is_public_profile
+          : farmVisibilityChoice;
+
+      setProfile((currentProfile) =>
+        currentProfile
+          ? { ...currentProfile, is_public_profile: savedVisibility }
+          : currentProfile,
+      );
+      setFarmVisibilityChoice(null);
+      setFarmVisibilitySuccess(
+        `Your farm profile is now ${savedVisibility ? "public" : "private"}.`
+      );
+    } catch (err) {
+      console.error("Farm profile visibility update failed:", err);
+      setFarmVisibilityError(
+        err.response?.data
+          ? formatProfileError(err.response.data)
+          : "Unable to update farm profile visibility. Please try again."
+      );
+    } finally {
+      setFarmVisibilitySaving(false);
+    }
+  };
+
+  const handleProfilePictureSelect = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setProfilePictureError("Choose a JPG, PNG, or WEBP image.");
+      event.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setProfilePictureError("The profile picture must be 5 MB or smaller.");
+      event.target.value = "";
+      return;
+    }
+
+    setProfilePictureFile(file);
+    setProfilePicturePreview(URL.createObjectURL(file));
+    setProfilePictureError("");
+    setProfilePictureSuccess("");
+  };
+
+  const handleProfilePictureUpload = async () => {
+    if (!profilePictureFile || profilePictureSaving) return;
+
+    const token = localStorage.getItem("token");
+    const payload = new FormData();
+    payload.append("profile_picture", profilePictureFile);
+    setProfilePictureSaving(true);
+    setProfilePictureError("");
+    setProfilePictureSuccess("");
+
+    try {
+      const response = await API.patch("accounts/profile/", payload, {
+        headers: { Authorization: `Token ${token}` },
+      });
+      setProfile(response.data);
+      setProfilePictureFile(null);
+      setProfilePicturePreview("");
+      setProfilePictureSuccess("Profile picture updated successfully.");
+    } catch (err) {
+      console.error("Profile picture upload failed:", err);
+      setProfilePictureError(
+        formatProfileError(err.response?.data) ||
+          "Unable to upload profile picture. Please try again.",
+      );
+    } finally {
+      setProfilePictureSaving(false);
+    }
+  };
+
+  const handleProfilePictureRemove = async () => {
+    if (!profile?.profile_picture || profilePictureSaving) return;
+
+    const token = localStorage.getItem("token");
+    setProfilePictureSaving(true);
+    setProfilePictureError("");
+    setProfilePictureSuccess("");
+
+    try {
+      const response = await API.patch(
+        "accounts/profile/",
+        { profile_picture: null },
+        { headers: { Authorization: `Token ${token}` } },
+      );
+      setProfile(response.data);
+      setProfilePictureFile(null);
+      setProfilePicturePreview("");
+      setProfilePictureSuccess("Profile picture removed.");
+    } catch (err) {
+      console.error("Profile picture removal failed:", err);
+      setProfilePictureError(
+        formatProfileError(err.response?.data) ||
+          "Unable to remove profile picture. Please try again.",
+      );
+    } finally {
+      setProfilePictureSaving(false);
     }
   };
 
@@ -206,6 +373,7 @@ function FarmerDashboard() {
       });
 
       setProfile(response.data);
+      setFarmVisibilityChoice(null);
       setEditingProfile(false);
       setProfileSuccess("Profile updated successfully!");
     } catch (err) {
@@ -531,6 +699,30 @@ function FarmerDashboard() {
                 </div>
               </div>
               <FarmerProductManager />
+            </div>
+          )}
+          {activeTab === "product-quality" && (
+            <div className="fd-tab-panel">
+              <div className="fd-page-header">
+                <div>
+                  <span className="fd-page-eyebrow">PRODUCT VERIFICATION</span>
+                  <h1 className="fd-page-title">Product Quality</h1>
+                  <p className="fd-page-subtitle">
+                    Submit product details and photographs for manual review.
+                  </p>
+                </div>
+              </div>
+              <FarmerProductQuality />
+            </div>
+          )}
+          {activeTab === "fpo-connect" && (
+            <div className="fd-tab-panel">
+              <FpoConnect />
+            </div>
+          )}
+          {activeTab === "farming-assistant" && (
+            <div className="fd-tab-panel">
+              <FarmingAssistant farmProfile={profile} />
             </div>
           )}
           {/* SMART FAIR PRICE ADVISOR */}
@@ -1263,6 +1455,277 @@ function FarmerDashboard() {
                   </form>
                 )}
               </div>
+            </div>
+          )}
+
+          {activeTab === "farm-profile" && (
+            <div className="fd-tab-panel">
+              <div className="fd-page-header">
+                <div>
+                  <span className="fd-page-eyebrow">YOUR FARM · YOUR CHOICE</span>
+                  <h1 className="fd-page-title">My Farm Profile</h1>
+                  <p className="fd-page-subtitle">
+                    Review your farm details and choose whether customers can
+                    discover your profile.
+                  </p>
+                </div>
+              </div>
+
+              {!profile && profileError && (
+                <div className="fd-profile-card">
+                  <p className="fd-error" role="alert">{profileError}</p>
+                </div>
+              )}
+
+              {!profile && !profileError && (
+                <div className="fd-profile-card">
+                  <p className="fd-message" role="status">
+                    Loading your farm profile...
+                  </p>
+                </div>
+              )}
+
+              {profile && (
+                <>
+                  <section className="fd-profile-card fd-farm-photo-card">
+                    <h2 className="fd-farm-section-title">Profile Picture</h2>
+                    <div className="fd-farm-photo-content">
+                      {profilePicturePreview || profile.profile_picture ? (
+                        <img
+                          className="fd-farm-photo-preview"
+                          src={
+                            profilePicturePreview || profile.profile_picture
+                          }
+                          alt="Farmer profile"
+                        />
+                      ) : (
+                        <div
+                          className="fd-farm-photo-preview fd-farm-photo-default"
+                          aria-label="Default farmer avatar"
+                        >
+                          🌱
+                        </div>
+                      )}
+                      <div className="fd-farm-photo-controls">
+                        <label htmlFor="farm-profile-picture">
+                          Upload a profile picture
+                        </label>
+                        <input
+                          id="farm-profile-picture"
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={handleProfilePictureSelect}
+                          disabled={profilePictureSaving}
+                        />
+                        <p>
+                          JPG, PNG, or WEBP. Maximum file size: 5 MB. This
+                          picture appears publicly only when your farm profile
+                          is public.
+                        </p>
+                        {profilePictureError && (
+                          <p className="fd-error" role="alert">
+                            {profilePictureError}
+                          </p>
+                        )}
+                        {profilePictureSuccess && (
+                          <p className="fd-success" role="status">
+                            {profilePictureSuccess}
+                          </p>
+                        )}
+                        <div className="fd-form-actions">
+                          {profilePictureFile && (
+                            <>
+                              <button
+                                type="button"
+                                className="fd-save-btn"
+                                onClick={handleProfilePictureUpload}
+                                disabled={profilePictureSaving}
+                              >
+                                {profilePictureSaving
+                                  ? "Uploading..."
+                                  : "Upload picture"}
+                              </button>
+                              <button
+                                type="button"
+                                className="fd-cancel-btn"
+                                onClick={() => {
+                                  setProfilePictureFile(null);
+                                  setProfilePicturePreview("");
+                                }}
+                                disabled={profilePictureSaving}
+                              >
+                                Cancel selection
+                              </button>
+                            </>
+                          )}
+                          {profile.profile_picture && !profilePictureFile && (
+                            <button
+                              type="button"
+                              className="fd-cancel-btn"
+                              onClick={handleProfilePictureRemove}
+                              disabled={profilePictureSaving}
+                            >
+                              {profilePictureSaving
+                                ? "Removing..."
+                                : "Remove picture"}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section className="fd-profile-card fd-farm-details-card">
+                    <h2 className="fd-farm-section-title">Farm Details</h2>
+                    <div className="fd-profile-grid">
+                      <div className="fd-profile-item">
+                        <span>Farm Name</span>
+                        <strong>{profile.farm_name || "Not added"}</strong>
+                      </div>
+                      <div className="fd-profile-item">
+                        <span>Village</span>
+                        <strong>{profile.village || "Not added"}</strong>
+                      </div>
+                      <div className="fd-profile-item">
+                        <span>Taluk</span>
+                        <strong>{profile.taluk || "Not added"}</strong>
+                      </div>
+                      <div className="fd-profile-item">
+                        <span>District</span>
+                        <strong>{profile.district || "Not added"}</strong>
+                      </div>
+                      <div className="fd-profile-item">
+                        <span>Farming Type</span>
+                        <strong>
+                          {profile.farming_type
+                            ? profile.farming_type.charAt(0).toUpperCase() +
+                              profile.farming_type.slice(1)
+                            : "Not specified"}
+                        </strong>
+                      </div>
+                      <div className="fd-profile-item">
+                        <span>Farm Size</span>
+                        <strong>
+                          {profile.farm_size === null ||
+                          profile.farm_size === undefined ||
+                          profile.farm_size === ""
+                            ? "Not specified"
+                            : `${profile.farm_size} acres`}
+                        </strong>
+                      </div>
+                      <div className="fd-profile-item fd-farm-crops-item">
+                        <span>Crops Grown</span>
+                        <strong>{profile.crops_grown || "Not added"}</strong>
+                      </div>
+                    </div>
+                  </section>
+
+                  <form
+                    className="fd-profile-card fd-farm-visibility-card"
+                    onSubmit={handleFarmVisibilitySave}
+                    aria-busy={farmVisibilitySaving}
+                  >
+                    <div className="fd-farm-visibility-heading">
+                      <h2 className="fd-farm-section-title">
+                        Profile Visibility
+                      </h2>
+                      <p>
+                        Choose whether your farm appears in the Farmer Profile
+                        Hub.
+                      </p>
+                    </div>
+
+                    {typeof profile.is_public_profile !== "boolean" ? (
+                      <p className="fd-error" role="alert">
+                        Your current visibility setting could not be loaded.
+                        Refresh your profile before changing it.
+                      </p>
+                    ) : (
+                      <>
+                        <fieldset
+                          className="fd-visibility-options"
+                          disabled={farmVisibilitySaving}
+                          aria-label="Farm profile visibility"
+                        >
+                          {[
+                            {
+                              value: "public",
+                              label: "Public",
+                              description:
+                                "Your farm profile appears in Farmer Profile Hub.",
+                            },
+                            {
+                              value: "private",
+                              label: "Private",
+                              description:
+                                "Your farm profile is hidden from public listings.",
+                            },
+                          ].map((option) => {
+                            const isSelected =
+                              (farmVisibilityChoice ??
+                                profile.is_public_profile) ===
+                              (option.value === "public");
+
+                            return (
+                              <label
+                                className={`fd-visibility-option${
+                                  isSelected ? " is-selected" : ""
+                                }`}
+                                key={option.value}
+                              >
+                                <input
+                                  type="radio"
+                                  name="farm-profile-visibility"
+                                  value={option.value}
+                                  checked={isSelected}
+                                  onChange={handleFarmVisibilityChange}
+                                />
+                                <span className="fd-visibility-option-copy">
+                                  <strong>{option.label}</strong>
+                                  <span>{option.description}</span>
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </fieldset>
+
+                        <p className="fd-visibility-note">
+                          Visibility is separate from farmer verification and
+                          does not change your verification status.
+                        </p>
+
+                        {farmVisibilityError && (
+                          <p className="fd-error" role="alert">
+                            {farmVisibilityError}
+                          </p>
+                        )}
+                        {farmVisibilitySuccess && (
+                          <p className="fd-success" role="status">
+                            {farmVisibilitySuccess}
+                          </p>
+                        )}
+
+                        <div className="fd-form-actions">
+                          <button
+                            type="submit"
+                            className="fd-save-btn"
+                            disabled={
+                              farmVisibilitySaving ||
+                              farmVisibilityChoice === null ||
+                              farmVisibilityChoice ===
+                                profile.is_public_profile
+                            }
+                          >
+                            {farmVisibilitySaving
+                              ? "Saving visibility..."
+                              : "Save visibility"}
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </form>
+                </>
+              )}
             </div>
           )}
         </main>

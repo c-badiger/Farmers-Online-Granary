@@ -105,14 +105,21 @@ function Navbar() {
       ? "/farmer/dashboard"
       : auth.role === "customer"
         ? "/customer/dashboard"
-        : null;
+        : auth.role === "admin"
+          ? "/admin-dashboard"
+          : null;
 
   const roleLabel =
     auth.role === "farmer"
       ? "Farmer"
       : auth.role === "customer"
         ? "Customer"
+        : auth.role === "admin"
+          ? "Admin"
         : "User";
+  const isFarmerHub =
+    location.pathname === "/farmers" ||
+    location.pathname.startsWith("/farmers/");
 
   return (
     <header className="market-header">
@@ -165,7 +172,13 @@ function Navbar() {
               onClick={() => setDropdownOpen((prev) => !prev)}
             >
               <span className="market-user-avatar">
-                {isLoggedIn ? (auth.role === "farmer" ? "👨‍🌾" : "👤") : "👤"}
+                {isLoggedIn
+                  ? auth.role === "farmer"
+                    ? "👨‍🌾"
+                    : auth.role === "admin"
+                      ? "🛡️"
+                      : "👤"
+                  : "👤"}
               </span>
               <span className="market-user-text">
                 {isLoggedIn ? auth.username || roleLabel : "Account"}
@@ -191,7 +204,9 @@ function Navbar() {
                       >
                         {auth.role === "farmer"
                           ? "Farmer Dashboard"
-                          : "Customer Dashboard"}
+                          : auth.role === "admin"
+                            ? "Admin Dashboard"
+                            : "Customer Dashboard"}
                       </Link>
                     )}
 
@@ -238,6 +253,13 @@ function Navbar() {
             className={location.pathname === "/" ? "nav-active" : undefined}
           >
             Marketplace
+          </Link>
+
+          <Link
+            to="/farmers"
+            className={isFarmerHub ? "nav-active" : undefined}
+          >
+            Farmer Profile Hub
           </Link>
 
           <Link

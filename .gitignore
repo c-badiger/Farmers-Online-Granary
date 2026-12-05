@@ -19,6 +19,7 @@ backend/.django_cache/
 
 # Django uploaded media
 backend/media/
+backend/private_media/
 
 # Node
 node_modules/

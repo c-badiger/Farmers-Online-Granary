@@ -29,7 +29,7 @@ function Login() {
 
       const { token, role, username: loggedInUser } = response.data;
 
-      if (role !== "farmer" && role !== "customer") {
+      if (!["farmer", "customer", "admin"].includes(role)) {
         localStorage.removeItem("token");
         localStorage.removeItem("role");
         localStorage.removeItem("username");
@@ -43,8 +43,8 @@ function Login() {
         localStorage.removeItem("token");
         localStorage.removeItem("role");
         localStorage.removeItem("username");
-        const accountType = role === "farmer" ? "Farmer" : "Customer";
-        const selectLabel = role === "farmer" ? "Login as Farmer" : "Login as Customer";
+        const accountType = role.charAt(0).toUpperCase() + role.slice(1);
+        const selectLabel = `Login as ${accountType}`;
         setError(
           `This account is registered as a ${accountType}. Please select "${selectLabel}" and try again.`
         );
@@ -60,8 +60,14 @@ function Login() {
       const from = location.state?.from;
       if (from && role === "customer" && from !== "/login") {
         navigate(from, { replace: true });
+      } else if (role === "admin") {
+        navigate("/admin-dashboard", { replace: true });
       } else {
-        navigate(role === "farmer" ? "/farmer/dashboard" : "/customer/dashboard");
+        const dashboardPath = {
+          farmer: "/farmer/dashboard",
+          customer: "/customer/dashboard",
+        }[role];
+        navigate(dashboardPath);
       }
     } catch (err) {
       console.error("Login failed:", err);
@@ -176,6 +182,19 @@ function Login() {
           >
             <span className="granary-role-icon">🛒</span>
             Login as Customer
+          </button>
+
+          <button
+            type="button"
+            className={`granary-role-btn granary-role-admin${selectedRole === "admin" ? " granary-role-active" : ""}`}
+            aria-pressed={selectedRole === "admin"}
+            onClick={() => {
+              setSelectedRole("admin");
+              setError("");
+            }}
+          >
+            <span className="granary-role-icon">🛡️</span>
+            Login as Admin
           </button>
         </div>
 

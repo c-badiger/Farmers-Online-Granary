@@ -1,6 +1,7 @@
 
 from django.db import models
 from django.contrib.auth.models import User
+from .validators import validate_profile_picture
 
 
 class UserProfile(models.Model):
@@ -26,6 +27,12 @@ class UserProfile(models.Model):
     role = models.CharField(max_length=20, choices=ROLE_CHOICES)
 
     mobile = models.CharField(max_length=15, unique=True)
+    profile_picture = models.ImageField(
+        upload_to="profile_pictures/",
+        blank=True,
+        null=True,
+        validators=[validate_profile_picture],
+    )
 
     village = models.CharField(max_length=100, blank=True)
     taluk = models.CharField(max_length=100, blank=True)
@@ -50,6 +57,7 @@ class UserProfile(models.Model):
     )
 
     is_verified_farmer = models.BooleanField(default=False)
+    is_public_profile = models.BooleanField(default=False)
 
     preferred_language = models.CharField(
         max_length=20,

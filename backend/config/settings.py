@@ -1,3 +1,4 @@
+
 """
 Django settings for config project.
 
@@ -87,9 +88,19 @@ INSTALLED_APPS = [
     "accounts",
     "products",
     "orders",
-    'market_prices',
+    "market_prices",
     "harvest_planner",
+    "fpos",
+    "farming_assistant",
+    "supermarket_prices",
 ]
+
+OLLAMA_BASE_URL = os.environ.get(
+    "OLLAMA_BASE_URL",
+    "http://localhost:11434",
+).rstrip("/")
+OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "llama3.2:1b")
+FARMING_ASSISTANT_OLLAMA_TIMEOUT_SECONDS = 120
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
@@ -183,7 +194,7 @@ USE_I18N = True
 USE_TZ = True
 
 
-# Static files (CSS, JavaScript, Images)
+# Static files
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = "static/"
@@ -216,6 +227,7 @@ REST_FRAMEWORK = {
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",

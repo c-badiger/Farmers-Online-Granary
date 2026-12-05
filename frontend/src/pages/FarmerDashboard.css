@@ -926,6 +926,131 @@
   box-shadow: 0 4px 16px rgba(22, 63, 43, 0.04);
 }
 
+.fd-farm-details-card,
+.fd-farm-photo-card,
+.fd-farm-visibility-card {
+  margin-bottom: 20px;
+}
+
+.fd-farm-photo-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 22px;
+}
+
+.fd-farm-photo-preview {
+  display: grid;
+  width: 112px;
+  height: 112px;
+  flex: 0 0 112px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e8f2e9;
+  object-fit: cover;
+  font-size: 44px;
+}
+
+.fd-farm-photo-controls {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+
+.fd-farm-photo-controls > label {
+  color: var(--fd-green);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.fd-farm-photo-controls > input {
+  max-width: 100%;
+  font: inherit;
+}
+
+.fd-farm-photo-controls > p:not(.fd-error):not(.fd-success) {
+  margin: 0;
+  color: var(--fd-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.fd-farm-section-title {
+  margin: 0 0 20px;
+  color: var(--fd-green);
+  font-size: 19px;
+  font-weight: 750;
+}
+
+.fd-farm-crops-item {
+  grid-column: 1 / -1;
+}
+
+.fd-farm-visibility-heading p {
+  margin: -10px 0 0;
+  color: var(--fd-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.fd-visibility-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  border: 0;
+  margin: 22px 0 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.fd-visibility-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #dfe8de;
+  border-radius: 12px;
+  background: #f8faf7;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.fd-visibility-option.is-selected {
+  border-color: var(--fd-green-mid);
+  background: var(--fd-green-pale);
+}
+
+.fd-visibility-option input {
+  flex: 0 0 auto;
+  margin: 3px 0 0;
+  accent-color: var(--fd-green-mid);
+}
+
+.fd-visibility-option-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fd-visibility-option-copy strong {
+  color: var(--fd-text);
+  font-size: 14px;
+}
+
+.fd-visibility-option-copy span {
+  color: var(--fd-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.fd-visibility-note {
+  margin: 16px 0 0;
+  color: var(--fd-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .fd-profile-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1236,12 +1361,24 @@
     grid-template-columns: 1fr;
   }
 
+  .fd-visibility-options {
+    grid-template-columns: 1fr;
+  }
+
+  .fd-farm-crops-item {
+    grid-column: auto;
+  }
+
   .fd-page-header {
     flex-direction: column;
     gap: 12px;
   }
 
   .fd-form-actions {
+    flex-direction: column;
+  }
+
+  .fd-farm-photo-content {
     flex-direction: column;
   }
 

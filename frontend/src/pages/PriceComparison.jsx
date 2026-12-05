@@ -1,43 +1,285 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import API from "../api";
 import Navbar from "../components/Navbar";
 import "./PriceComparison.css";
+
+const APMC_COMMODITIES = [
+  { id: 1, name: "Wheat" },
+  { id: 5, name: "Jowar" },
+  { id: 30, name: "Ragi" },
+  { id: 49, name: "Tur / Arhar" },
+  { id: 121, name: "Foxtail Millet" },
+];
 
 function PriceComparison() {
   const [products, setProducts] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [geographies, setGeographies] = useState([]);
+  const [geographiesLoading, setGeographiesLoading] = useState(true);
+  const [selectedStateId, setSelectedStateId] = useState("");
+  const [selectedDistrictId, setSelectedDistrictId] = useState("");
+  const [selectedCommodityId, setSelectedCommodityId] = useState("");
+  const [markets, setMarkets] = useState([]);
+  const [marketsLoading, setMarketsLoading] = useState(false);
+  const [marketsMessage, setMarketsMessage] = useState("");
+  const [selectedMarketId, setSelectedMarketId] = useState("");
   const [apmcPrices, setApmcPrices] = useState([]);
+  const [apmcLoading, setApmcLoading] = useState(false);
   const [apmcError, setApmcError] = useState("");
   const [apmcFallback, setApmcFallback] = useState(false);
   const [apmcMessage, setApmcMessage] = useState("");
+  const priceRequestId = useRef(0);
+  const [selectedSupermarketListingId, setSelectedSupermarketListingId] =
+    useState(null);
+  const [supermarketLoading, setSupermarketLoading] = useState(false);
+  const [supermarketError, setSupermarketError] = useState("");
+  const [supermarketResult, setSupermarketResult] = useState(null);
+  const supermarketRequestId = useRef(0);
+
   useEffect(() => {
-    const fetchComparisonData = async () => {
+    let active = true;
+
+    const fetchProducts = async () => {
       try {
         const response = await API.get("products/");
-        setProducts(response.data);
+        if (active) {
+          setProducts(response.data);
+        }
       } catch (err) {
         console.error("Fetching seller prices failed:", err);
-        setError("Unable to load farmer prices.");
-      }
-
-      try {
-        const response = await API.get("market-prices/apmc/");
-
-        setApmcPrices(response.data.prices || []);
-        setApmcFallback(response.data.fallback || false);
-        setApmcMessage(response.data.message || "");
-      } catch (err) {
-        console.error("Fetching APMC prices failed:", err);
-        setApmcError("Unable to load official APMC prices.");
+        if (active) {
+          setError("Unable to load farmer prices.");
+        }
       } finally {
-        setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
       }
     };
 
-    fetchComparisonData();
+    const fetchGeographies = async () => {
+      try {
+        const response = await API.get("market-prices/geographies/");
+        if (active) {
+          setGeographies(
+            Array.isArray(response.data.geographies)
+              ? response.data.geographies
+              : [],
+          );
+        }
+      } catch (err) {
+        console.error("Fetching APMC geographies failed:", err);
+        if (active) {
+          setApmcError(
+            err.response?.data?.error ||
+              "Unable to load APMC states and districts.",
+          );
+        }
+      } finally {
+        if (active) {
+          setGeographiesLoading(false);
+        }
+      }
+    };
+
+    fetchProducts();
+    fetchGeographies();
+
+    return () => {
+      active = false;
+    };
   }, []);
+
+  useEffect(
+    () => () => {
+      supermarketRequestId.current += 1;
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (!selectedStateId || !selectedDistrictId || !selectedCommodityId) {
+      return undefined;
+    }
+
+    let active = true;
+    const fetchMarkets = async () => {
+      setMarketsLoading(true);
+      setMarketsMessage("");
+      setApmcError("");
+
+      try {
+        const response = await API.get("market-prices/markets/", {
+          params: {
+            state_id: Number(selectedStateId),
+            district_id: Number(selectedDistrictId),
+            commodity_id: Number(selectedCommodityId),
+          },
+        });
+        if (active) {
+          const availableMarkets = Array.isArray(response.data.markets)
+            ? response.data.markets
+            : [];
+          setMarkets(availableMarkets);
+          setMarketsMessage(
+            availableMarkets.length
+              ? ""
+              : response.data.message ||
+                  "No APMC markets are available for this selection.",
+          );
+        }
+      } catch (err) {
+        console.error("Fetching APMC markets failed:", err);
+        if (active) {
+          setMarkets([]);
+          setApmcError(
+            err.response?.data?.error ||
+              "Unable to load markets for this selection.",
+          );
+        }
+      } finally {
+        if (active) {
+          setMarketsLoading(false);
+        }
+      }
+    };
+
+    fetchMarkets();
+    return () => {
+      active = false;
+    };
+  }, [selectedStateId, selectedDistrictId, selectedCommodityId]);
+
+  const clearSelectedPrices = () => {
+    priceRequestId.current += 1;
+    setApmcPrices([]);
+    setApmcLoading(false);
+    setApmcFallback(false);
+    setApmcMessage("");
+    setApmcError("");
+  };
+
+  const handleStateChange = (event) => {
+    setSelectedStateId(event.target.value);
+    setSelectedDistrictId("");
+    setSelectedCommodityId("");
+    setSelectedMarketId("");
+    setMarkets([]);
+    setMarketsLoading(false);
+    setMarketsMessage("");
+    clearSelectedPrices();
+  };
+
+  const handleDistrictChange = (event) => {
+    setSelectedDistrictId(event.target.value);
+    setSelectedCommodityId("");
+    setSelectedMarketId("");
+    setMarkets([]);
+    setMarketsLoading(false);
+    setMarketsMessage("");
+    clearSelectedPrices();
+  };
+
+  const handleCommodityChange = (event) => {
+    setSelectedCommodityId(event.target.value);
+    setSelectedMarketId("");
+    setMarkets([]);
+    setMarketsLoading(false);
+    setMarketsMessage("");
+    clearSelectedPrices();
+  };
+
+  const handleMarketChange = (event) => {
+    setSelectedMarketId(event.target.value);
+    clearSelectedPrices();
+  };
+
+  const handleViewPrices = async () => {
+    if (
+      !selectedStateId ||
+      !selectedDistrictId ||
+      !selectedCommodityId ||
+      !selectedMarketId
+    ) {
+      return;
+    }
+
+    const requestId = priceRequestId.current + 1;
+    priceRequestId.current = requestId;
+    setApmcLoading(true);
+    setApmcError("");
+    setApmcPrices([]);
+    setApmcFallback(false);
+    setApmcMessage("");
+
+    try {
+      const response = await API.get("market-prices/apmc/", {
+        params: {
+          state_id: Number(selectedStateId),
+          district_id: Number(selectedDistrictId),
+          commodity_id: Number(selectedCommodityId),
+          market_id: Number(selectedMarketId),
+        },
+      });
+
+      if (priceRequestId.current === requestId) {
+        setApmcPrices(
+          Array.isArray(response.data.prices) ? response.data.prices : [],
+        );
+        setApmcFallback(response.data.fallback || false);
+        setApmcMessage(response.data.message || "");
+      }
+    } catch (err) {
+      console.error("Fetching selected APMC prices failed:", err);
+      if (priceRequestId.current === requestId) {
+        setApmcError(
+          err.response?.data?.error ||
+            "Unable to load APMC prices for this selection.",
+        );
+      }
+    } finally {
+      if (priceRequestId.current === requestId) {
+        setApmcLoading(false);
+      }
+    }
+  };
+
+  const fetchSupermarketPrices = async (listing) => {
+    const requestId = supermarketRequestId.current + 1;
+    supermarketRequestId.current = requestId;
+    setSelectedSupermarketListingId(listing.id);
+    setSupermarketLoading(true);
+    setSupermarketError("");
+    setSupermarketResult(null);
+
+    try {
+      const response = await API.get("supermarket-prices/public/prices/", {
+        params: { product_id: listing.id },
+      });
+
+      if (supermarketRequestId.current === requestId) {
+        setSupermarketResult(response.data);
+      }
+    } catch (err) {
+      console.error("Fetching selected supermarket prices failed:", err);
+      if (supermarketRequestId.current === requestId) {
+        const responseMessage =
+          err.response?.data?.detail || err.response?.data?.error;
+        setSupermarketError(
+          typeof responseMessage === "string"
+            ? responseMessage
+            : "Unable to load supermarket prices for this listing.",
+        );
+      }
+    } finally {
+      if (supermarketRequestId.current === requestId) {
+        setSupermarketLoading(false);
+      }
+    }
+  };
+
   const cropGroups = useMemo(() => {
     const groups = {};
 
@@ -118,6 +360,16 @@ function PriceComparison() {
   const apmcDataIsHistorical =
     latestApmcDate &&
     (new Date() - latestApmcDate) / (1000 * 60 * 60 * 24) > 30;
+  const selectedState = geographies.find(
+    (state) => String(state.state_id) === selectedStateId,
+  );
+  const districts = selectedState?.districts || [];
+  const selectedDistrict = districts.find(
+    (district) => String(district.district_id) === selectedDistrictId,
+  );
+  const selectedMarket = markets.find(
+    (market) => String(market.market_id) === selectedMarketId,
+  );
 
   if (loading) {
     return (
@@ -150,16 +402,141 @@ function PriceComparison() {
         </div>
 
         {error && <p className="price-error">{error}</p>}
-        {apmcError && <p className="price-error">{apmcError}</p>}
-
         <section className="apmc-section">
           <div className="apmc-section-header">
             <div>
               <p className="price-eyebrow">OFFICIAL MARKET DATA</p>
-              <h2>Hubli APMC Prices</h2>
+              <h2>
+                {selectedMarket
+                  ? `${selectedMarket.market_name} APMC Prices`
+                  : "APMC Market Prices"}
+              </h2>
               <p>Wholesale prices reported by CEDA AGMARKNET.</p>
             </div>
           </div>
+
+          <div className="apmc-selection-panel">
+            <div className="apmc-select-grid">
+              <label className="apmc-select-field" htmlFor="apmc-state">
+                <span>State</span>
+                <select
+                  id="apmc-state"
+                  value={selectedStateId}
+                  onChange={handleStateChange}
+                  disabled={geographiesLoading || geographies.length === 0}
+                >
+                  <option value="">
+                    {geographiesLoading ? "Loading states..." : "Select state"}
+                  </option>
+                  {geographies.map((state) => (
+                    <option key={state.state_id} value={state.state_id}>
+                      {state.state_name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="apmc-select-field" htmlFor="apmc-district">
+                <span>District</span>
+                <select
+                  id="apmc-district"
+                  value={selectedDistrictId}
+                  onChange={handleDistrictChange}
+                  disabled={!selectedStateId || districts.length === 0}
+                >
+                  <option value="">Select district</option>
+                  {districts.map((district) => (
+                    <option
+                      key={district.district_id}
+                      value={district.district_id}
+                    >
+                      {district.district_name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="apmc-select-field" htmlFor="apmc-commodity">
+                <span>Commodity</span>
+                <select
+                  id="apmc-commodity"
+                  value={selectedCommodityId}
+                  onChange={handleCommodityChange}
+                  disabled={!selectedDistrictId}
+                >
+                  <option value="">Select commodity</option>
+                  {APMC_COMMODITIES.map((commodity) => (
+                    <option key={commodity.id} value={commodity.id}>
+                      {commodity.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="apmc-select-field" htmlFor="apmc-market">
+                <span>APMC market</span>
+                <select
+                  id="apmc-market"
+                  value={selectedMarketId}
+                  onChange={handleMarketChange}
+                  disabled={
+                    !selectedCommodityId || marketsLoading || markets.length === 0
+                  }
+                >
+                  <option value="">
+                    {marketsLoading ? "Loading markets..." : "Select market"}
+                  </option>
+                  {markets.map((market) => (
+                    <option key={market.market_id} value={market.market_id}>
+                      {market.market_name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            {apmcError && <p className="price-error">{apmcError}</p>}
+            {!apmcError && marketsMessage && (
+              <p className="apmc-selection-message">{marketsMessage}</p>
+            )}
+            {geographies.length === 0 && !geographiesLoading && !apmcError && (
+              <p className="apmc-selection-message">
+                No states and districts are currently available.
+              </p>
+            )}
+
+            <div className="apmc-selection-actions">
+              <p>
+                {selectedState && selectedDistrict && selectedCommodityId
+                  ? `${selectedState.state_name} · ${selectedDistrict.district_name} · ${
+                      APMC_COMMODITIES.find(
+                        (commodity) =>
+                          String(commodity.id) === selectedCommodityId,
+                      )?.name || ""
+                    }`
+                  : "Choose a state, district, commodity and market."}
+              </p>
+              <button
+                type="button"
+                className="apmc-view-prices-button"
+                onClick={handleViewPrices}
+                disabled={
+                  !selectedStateId ||
+                  !selectedDistrictId ||
+                  !selectedCommodityId ||
+                  !selectedMarketId ||
+                  marketsLoading ||
+                  apmcLoading
+                }
+              >
+                {apmcLoading ? "Loading prices..." : "View Prices"}
+              </button>
+            </div>
+          </div>
+
+          {apmcFallback && apmcMessage && (
+            <div className="apmc-fallback-message">{apmcMessage}</div>
+          )}
           {apmcDataIsHistorical && (
             <div className="apmc-historical-warning">
               <strong>Historical Market Data</strong>
@@ -175,8 +552,17 @@ function PriceComparison() {
               </p>
             </div>
           )}
-          {apmcPrices.length === 0 ? (
-            <p>No APMC price records available for this period.</p>
+          {apmcLoading ? (
+            <p className="apmc-selection-message">
+              Loading prices for the selected market...
+            </p>
+          ) : apmcPrices.length === 0 ? (
+            <p>
+              {selectedMarket
+                ? apmcMessage ||
+                  "No APMC price records are available for this selection."
+                : "Select a market and choose View Prices to see its reported rates."}
+            </p>
           ) : (
             <div className="apmc-price-grid">
               {apmcGroups
@@ -186,7 +572,10 @@ function PriceComparison() {
                 .map((group) => (
                   <div className="apmc-price-card" key={group.commodity}>
                     <h3>{group.commodity}</h3>
-                    <p>Hubli (Amaragol) APMC</p>
+                    <p>
+                      {selectedMarket?.market_name || group.records[0]?.market}{" "}
+                      APMC
+                    </p>
 
                     {group.records.map((item) => (
                       <div
@@ -260,20 +649,240 @@ function PriceComparison() {
                   {group.products
                     .slice()
                     .sort((a, b) => Number(a.price) - Number(b.price))
-                    .map((product) => (
-                      <div className="crop-seller-row" key={product.id}>
-                        <div>
-                          <strong>{product.seller_name || "Farmer"}</strong>
-                          <span>
-                            {Number(product.quantity)} {product.unit} available
-                          </span>
-                        </div>
+                    .map((product) => {
+                      const isSelectedListing =
+                        selectedSupermarketListingId === product.id;
+                      const supermarketPrices = Array.isArray(
+                        supermarketResult?.prices,
+                      )
+                        ? supermarketResult.prices
+                        : [];
+                      const resultCount = Number(
+                        supermarketResult?.result_count ??
+                          supermarketPrices.length,
+                      );
 
-                        <strong className="crop-seller-price">
-                          {formatPrice(Number(product.price))} / {product.unit}
-                        </strong>
-                      </div>
-                    ))}
+                      return (
+                        <div className="crop-seller-entry" key={product.id}>
+                          <div className="crop-seller-row">
+                            <div>
+                              <strong>
+                                {product.seller_name || "Farmer"}
+                              </strong>
+                              <span>
+                                {Number(product.quantity)} {product.unit}{" "}
+                                available
+                              </span>
+                            </div>
+
+                            <strong className="crop-seller-price">
+                              {formatPrice(Number(product.price))} /{" "}
+                              {product.unit}
+                            </strong>
+                          </div>
+
+                          <button
+                            type="button"
+                            className="supermarket-compare-button"
+                            onClick={() => fetchSupermarketPrices(product)}
+                            disabled={isSelectedListing && supermarketLoading}
+                            aria-expanded={isSelectedListing}
+                            aria-controls={`supermarket-comparison-${product.id}`}
+                          >
+                            Compare Supermarket Prices
+                          </button>
+
+                          {isSelectedListing && (
+                            <section
+                              id={`supermarket-comparison-${product.id}`}
+                              className="supermarket-comparison-panel"
+                              aria-live="polite"
+                              aria-busy={supermarketLoading}
+                            >
+                              <h4>Supermarket prices</h4>
+
+                              {supermarketLoading && (
+                                <p className="supermarket-state-message">
+                                  Loading supermarket prices...
+                                </p>
+                              )}
+
+                              {!supermarketLoading && supermarketError && (
+                                <div
+                                  className="supermarket-error"
+                                  role="alert"
+                                >
+                                  <p>{supermarketError}</p>
+                                  <button
+                                    type="button"
+                                    className="supermarket-retry-button"
+                                    onClick={() =>
+                                      fetchSupermarketPrices(product)
+                                    }
+                                  >
+                                    Retry
+                                  </button>
+                                </div>
+                              )}
+
+                              {!supermarketLoading &&
+                                !supermarketError &&
+                                supermarketResult && (
+                                  <>
+                                    {supermarketResult.match_status ===
+                                    "unmatched" ? (
+                                      <p className="supermarket-state-message">
+                                        No supermarket product has been matched
+                                        to this listing yet.
+                                      </p>
+                                    ) : resultCount === 0 ? (
+                                      <p className="supermarket-state-message">
+                                        No active, non-expired supermarket
+                                        prices are available for this listing.
+                                      </p>
+                                    ) : supermarketPrices.length === 0 ? (
+                                      <p className="supermarket-state-message">
+                                        No supermarket price details were
+                                        returned.
+                                      </p>
+                                    ) : (
+                                      <div className="supermarket-price-grid">
+                                        {supermarketPrices.map(
+                                          (price, index) => {
+                                            const location = [
+                                              price.state,
+                                              price.district,
+                                              price.pincode
+                                                ? `PIN ${price.pincode}`
+                                                : "",
+                                            ].filter(Boolean);
+                                            const sourceLabel =
+                                              price.source_type === "manual"
+                                                ? "Admin-entered / manually observed"
+                                                : price.source_type ===
+                                                    "automatic"
+                                                  ? "Automatically collected"
+                                                  : "Source type unavailable";
+                                            const freshnessLabel =
+                                              price.freshness_status ===
+                                              "current"
+                                                ? "Current"
+                                                : price.freshness_status ===
+                                                    "stale"
+                                                  ? "Stale — verify before relying on this price"
+                                                  : "Freshness unavailable";
+                                            const priceTypeLabel =
+                                              price.price_type === "online"
+                                                ? "Online"
+                                                : price.price_type ===
+                                                    "physical_store"
+                                                  ? "Physical store"
+                                                  : price.price_type;
+
+                                            return (
+                                              <article
+                                                className="supermarket-price-card"
+                                                key={`${price.retailer_name}-${price.product_name}-${price.date_checked}-${index}`}
+                                              >
+                                                <div className="supermarket-price-card-header">
+                                                  <strong>
+                                                    {price.retailer_name ||
+                                                      "Retailer name unavailable"}
+                                                  </strong>
+                                                  <span
+                                                    className={`supermarket-freshness supermarket-freshness--${price.freshness_status || "unknown"}`}
+                                                  >
+                                                    {freshnessLabel}
+                                                  </span>
+                                                </div>
+
+                                                <p className="supermarket-product-name">
+                                                  {price.product_name}
+                                                </p>
+                                                {price.brand && (
+                                                  <p>
+                                                    <strong>Brand:</strong>{" "}
+                                                    {price.brand}
+                                                  </p>
+                                                )}
+                                                {price.variety && (
+                                                  <p>
+                                                    <strong>Variety:</strong>{" "}
+                                                    {price.variety}
+                                                  </p>
+                                                )}
+                                                <p>
+                                                  <strong>Pack:</strong>{" "}
+                                                  {price.pack_size}{" "}
+                                                  {price.pack_unit}
+                                                </p>
+                                                <p>
+                                                  <strong>Pack price:</strong>{" "}
+                                                  {formatPrice(
+                                                    Number(price.pack_price),
+                                                  )}
+                                                </p>
+                                                {price.normalized_price_per_kg !==
+                                                  null &&
+                                                  price.normalized_price_per_kg !==
+                                                    undefined && (
+                                                    <p>
+                                                      <strong>
+                                                        Price per kg:
+                                                      </strong>{" "}
+                                                      {formatPrice(
+                                                        Number(
+                                                          price.normalized_price_per_kg,
+                                                        ),
+                                                      )}
+                                                    </p>
+                                                  )}
+                                                <p>
+                                                  <strong>Price type:</strong>{" "}
+                                                  {priceTypeLabel}
+                                                </p>
+                                                {location.length > 0 && (
+                                                  <p>
+                                                    <strong>Location:</strong>{" "}
+                                                    {location.join(", ")}
+                                                  </p>
+                                                )}
+                                                <p>
+                                                  <strong>Source:</strong>{" "}
+                                                  {sourceLabel}
+                                                </p>
+                                                <p>
+                                                  <strong>Date checked:</strong>{" "}
+                                                  {price.date_checked
+                                                    ? new Date(
+                                                        `${price.date_checked}T00:00:00`,
+                                                      ).toLocaleDateString(
+                                                        "en-IN",
+                                                      )
+                                                    : "Not provided"}
+                                                </p>
+                                                {price.source_url && (
+                                                  <a
+                                                    href={price.source_url}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                  >
+                                                    View source
+                                                  </a>
+                                                )}
+                                              </article>
+                                            );
+                                          },
+                                        )}
+                                      </div>
+                                    )}
+                                  </>
+                                )}
+                            </section>
+                          )}
+                        </div>
+                      );
+                    })}
                 </div>
               </div>
             ))}
