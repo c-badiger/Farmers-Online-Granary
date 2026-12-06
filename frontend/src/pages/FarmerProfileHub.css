@@ -191,6 +191,17 @@
   font-weight: 800;
 }
 
+.fph-unverified-badge {
+  flex: 0 0 auto;
+  padding: 6px 9px;
+  color: #647064;
+  background: #eef1eb;
+  border: 1px solid #e0e5dd;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 750;
+}
+
 .fph-farmer-facts {
   display: grid;
   gap: 12px;

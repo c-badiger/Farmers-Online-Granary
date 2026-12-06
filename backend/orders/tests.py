@@ -407,6 +407,18 @@ class OrderPaymentSafetyTests(TestCase):
         self.assertEqual(self.order.status, "pending")
         self.assertEqual(self.item.status, "pending")
 
+    def test_customer_order_history_exposes_seller_profile_id_and_name(self):
+        self.client.force_authenticate(user=self.customer.user)
+
+        response = self.client.get(reverse("customer-orders"))
+
+        self.assertEqual(response.status_code, 200)
+        item = response.data[0]["items"][0]
+        self.assertEqual(item["seller"], self.farmer.pk)
+        self.assertEqual(item["seller_profile_id"], self.farmer.pk)
+        self.assertEqual(item["farmer_name"], self.farmer.user.username)
+        self.assertEqual(item["seller_name"], self.farmer.user.username)
+
     def test_farmer_cannot_reject_captured_payment_order_or_restore_stock(self):
         self.client.force_authenticate(user=self.farmer.user)
 

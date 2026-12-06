@@ -312,11 +312,17 @@ function FarmerProfileHub() {
                           <h2>{farmer.display_name}</h2>
                           {farmName && <p>{farmName}</p>}
                         </div>
-                        {farmer.is_verified_farmer === true && (
-                          <span className="fph-verified-badge">
-                            ✓ Verified
-                          </span>
-                        )}
+                        <span
+                          className={
+                            farmer.is_verified_farmer === true
+                              ? "fph-verified-badge"
+                              : "fph-unverified-badge"
+                          }
+                        >
+                          {farmer.is_verified_farmer === true
+                            ? "✓ Verified farmer"
+                            : "Unverified farmer"}
+                        </span>
                       </div>
 
                       <dl className="fph-farmer-facts">

@@ -2,6 +2,8 @@ import FarmerProductManager from "../components/FarmerProductManager";
 import FarmerProductQuality from "../components/FarmerProductQuality";
 import FarmingAssistant from "../components/FarmingAssistant";
 import FpoConnect from "../components/FpoConnect";
+import FarmerReviewsPanel from "../components/FarmerReviewsPanel";
+import FarmerVerificationPanel from "../components/FarmerVerificationPanel";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import API from "../api";
@@ -82,6 +84,8 @@ const NAV_ITEMS = [
   { key: "fpo-connect", label: "FPO Connect", icon: "🤝" },
   { key: "farming-assistant", label: "AI Farming Assistant", icon: "🌱" },
   { key: "orders", label: "My Orders", icon: "📦" },
+  { key: "verification", label: "Verification Status", icon: "✓" },
+  { key: "reviews", label: "My Reviews", icon: "⭐" },
   { key: "profile", label: "Profile", icon: "👨‍🌾" },
   { key: "farm-profile", label: "My Farm Profile", icon: "🏡" },
   { key: "price-advisor", label: "Fair Price Advisor", icon: "💰" },
@@ -574,6 +578,14 @@ function FarmerDashboard() {
     .filter((order) => order.items.length > 0);
 
   const username = localStorage.getItem("username") || "Farmer";
+  const verificationStatus = profile?.verification_status || "pending";
+  const verificationLabels = {
+    pending: "⏳ Verification pending",
+    approved: "✓ Verified farmer",
+    rejected: "Not verified",
+    more_info_required: "ℹ More information required",
+    suspended: "Verification suspended",
+  };
 
   return (
     <div className="fd-shell">
@@ -607,12 +619,12 @@ function FarmerDashboard() {
             {profile && (
               <span
                 className={
-                  profile.is_verified_farmer
+                  verificationStatus === "approved"
                     ? "fd-verified-badge"
                     : "fd-unverified-badge"
                 }
               >
-                {profile.is_verified_farmer ? "✓ Verified" : "⏳ Pending"}
+                {verificationLabels[verificationStatus] || "Not verified"}
               </span>
             )}
           </div>
@@ -871,6 +883,20 @@ function FarmerDashboard() {
                   )}
                 </div>
               )}
+            </div>
+          )}
+
+          {activeTab === "verification" && (
+            <div className="fd-tab-panel">
+              <FarmerVerificationPanel
+                onEditProfile={() => setActiveTab("profile")}
+              />
+            </div>
+          )}
+
+          {activeTab === "reviews" && (
+            <div className="fd-tab-panel">
+              <FarmerReviewsPanel />
             </div>
           )}
 
@@ -1206,14 +1232,14 @@ function FarmerDashboard() {
                 {profile && (
                   <span
                     className={
-                      profile.is_verified_farmer
+                      verificationStatus === "approved"
                         ? "fd-verification-badge verified"
                         : "fd-verification-badge unverified"
                     }
                   >
-                    {profile.is_verified_farmer
+                    {verificationStatus === "approved"
                       ? "✓ Verified Farmer"
-                      : "⏳ Not Verified"}
+                      : verificationLabels[verificationStatus] || "Not verified"}
                   </span>
                 )}
               </div>

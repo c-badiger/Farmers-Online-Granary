@@ -5,6 +5,7 @@ from rest_framework.exceptions import PermissionDenied
 from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
+from accounts.models import UserProfile
 
 from .models import Product, QualityReport, QualityReportImage, QualityReview
 from .validators import validate_quality_image
@@ -20,9 +21,13 @@ class ProductSerializer(serializers.ModelSerializer):
     village = serializers.CharField(source="seller.village", read_only=True)
     district = serializers.CharField(source="seller.district", read_only=True)
     farm_name = serializers.CharField(source="seller.farm_name", read_only=True)
-    is_verified_farmer = serializers.BooleanField(
-        source="seller.is_verified_farmer", read_only=True
-    )
+    is_verified_farmer = serializers.SerializerMethodField()
+
+    def get_is_verified_farmer(self, product):
+        return (
+            product.seller.verification_status
+            == UserProfile.VerificationStatus.APPROVED
+        )
 
     class Meta:
         model = Product

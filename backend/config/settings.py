@@ -93,6 +93,7 @@ INSTALLED_APPS = [
     "fpos",
     "farming_assistant",
     "supermarket_prices",
+    "reviews",
 ]
 
 OLLAMA_BASE_URL = os.environ.get(
@@ -227,6 +228,10 @@ REST_FRAMEWORK = {
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+PRIVATE_MEDIA_ROOT = Path(
+    os.environ.get("PRIVATE_MEDIA_ROOT")
+    or BASE_DIR / "private_media" / "verification_documents"
+)
 
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",

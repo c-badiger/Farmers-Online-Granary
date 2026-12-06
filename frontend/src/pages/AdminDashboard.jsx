@@ -4,6 +4,8 @@ import API from "../api";
 import { AuthenticatedQualityPhoto } from "../components/FarmerProductQuality";
 import AdminFPOConnect from "../components/AdminFPOConnect";
 import AdminSupermarketPrices from "../components/AdminSupermarketPrices";
+import AdminFarmerVerification from "../components/AdminFarmerVerification";
+import AdminReviewModeration from "../components/AdminReviewModeration";
 import "./AdminDashboard.css";
 
 const REVIEW_ACTIONS = [
@@ -636,11 +638,35 @@ function AdminDashboard() {
         >
           Supermarket Prices
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeWorkspace === "farmer-verification"}
+          className={
+            activeWorkspace === "farmer-verification" ? "is-active" : ""
+          }
+          onClick={() => setActiveWorkspace("farmer-verification")}
+        >
+          Farmer Verification
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeWorkspace === "farmer-reviews"}
+          className={activeWorkspace === "farmer-reviews" ? "is-active" : ""}
+          onClick={() => setActiveWorkspace("farmer-reviews")}
+        >
+          Farmer Reviews
+        </button>
       </nav>
       {activeWorkspace === "quality" ? (
         <AdminQualityReview />
       ) : activeWorkspace === "fpos" ? (
         <AdminFPOConnect />
+      ) : activeWorkspace === "farmer-verification" ? (
+        <AdminFarmerVerification />
+      ) : activeWorkspace === "farmer-reviews" ? (
+        <AdminReviewModeration />
       ) : (
         <AdminSupermarketPrices />
       )}

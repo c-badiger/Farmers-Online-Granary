@@ -8,9 +8,12 @@ class OrderItemSerializer(serializers.ModelSerializer):
         source="product.name", read_only=True
     )
 
-    seller_name = serializers.CharField(
-        source="seller.user.username", read_only=True
+    seller_profile_id = serializers.IntegerField(
+        source="seller_id",
+        read_only=True,
     )
+    farmer_name = serializers.SerializerMethodField()
+    seller_name = serializers.SerializerMethodField()
 
     subtotal = serializers.SerializerMethodField()
 
@@ -21,6 +24,8 @@ class OrderItemSerializer(serializers.ModelSerializer):
             "product",
             "product_name",
             "seller",
+            "seller_profile_id",
+            "farmer_name",
             "seller_name",
             "quantity",
             "unit_price",
@@ -37,6 +42,18 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
     def get_subtotal(self, obj):
         return obj.quantity * obj.unit_price
+
+    def get_seller_name(self, obj):
+        return self.get_farmer_name(obj)
+
+    def get_farmer_name(self, obj):
+        farmer = obj.seller
+        full_name = " ".join(
+            part.strip()
+            for part in (farmer.user.first_name, farmer.user.last_name)
+            if part and part.strip()
+        )
+        return full_name or farmer.farm_name or farmer.user.username
 
 
 class OrderSerializer(serializers.ModelSerializer):

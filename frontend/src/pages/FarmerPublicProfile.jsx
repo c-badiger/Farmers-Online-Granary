@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import API from "../api";
 import Navbar from "../components/Navbar";
+import PublicFarmerReviews from "../components/PublicFarmerReviews";
 import "./FarmerPublicProfile.css";
 
 function isCanceledRequest(error) {
@@ -262,7 +263,7 @@ function FarmerPublicProfile() {
             >
               {profile.is_verified_farmer === true
                 ? "✓ Verified farmer"
-                : "Not verified"}
+                : "Unverified farmer"}
             </span>
           </div>
 
@@ -301,6 +302,8 @@ function FarmerPublicProfile() {
             )}
           </dl>
         </section>
+
+        <PublicFarmerReviews farmerId={profile.id} />
 
         <section className="fpp-products-section">
           <div className="fpp-section-heading">

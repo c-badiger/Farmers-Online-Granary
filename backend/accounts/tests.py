@@ -58,6 +58,10 @@ class RegistrationTests(TestCase):
         self.assertEqual(str(profile.farm_size), "2.50")
         self.assertFalse(profile.is_public_profile)
         self.assertEqual(
+            profile.verification_status,
+            UserProfile.VerificationStatus.PENDING,
+        )
+        self.assertEqual(
             response.data,
             {"username": "farmer-register", "role": "farmer"},
         )
@@ -162,6 +166,7 @@ class PublicFarmerProfileAPITests(TestCase):
             crops_grown="Ragi, Tomato",
             farm_size="2.50",
             is_verified_farmer=True,
+            verification_status=UserProfile.VerificationStatus.APPROVED,
         )
         self.private_farmer = self.create_profile(
             username="private-farmer",
@@ -279,6 +284,29 @@ class PublicFarmerProfileAPITests(TestCase):
                     )
                 )
                 self.assertEqual(response.status_code, 404)
+
+    def test_legacy_verified_flag_does_not_grant_public_verified_badge(self):
+        legacy_farmer = self.create_profile(
+            username="legacy-farmer",
+            mobile="4444444444",
+            is_public_profile=True,
+            is_verified_farmer=True,
+        )
+
+        response = self.client.get(
+            reverse(
+                "public-farmer-detail",
+                kwargs={"pk": legacy_farmer.pk},
+            )
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.data["is_verified_farmer"])
+        self.assertNotIn("verification_status", response.data)
+        self.assertNotIn("verification_history", response.data)
+        self.assertNotIn("verification_documents", response.data)
+        legacy_farmer.refresh_from_db()
+        self.assertTrue(legacy_farmer.is_verified_farmer)
 
     def test_farmer_can_update_own_visibility_and_profile_fields(self):
         self.client.force_authenticate(self.private_farmer.user)

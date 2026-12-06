@@ -2,10 +2,11 @@
 from decimal import Decimal
 
 from rest_framework import serializers
+from django.db import transaction
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
-from .models import UserProfile
+from .models import FarmerVerificationAudit, UserProfile
 from .services import (
     OTPVerificationError,
     get_verified_reset_user_id,
@@ -13,6 +14,17 @@ from .services import (
 )
 from rest_framework.authtoken.models import Token
 from django.contrib.auth import authenticate
+
+
+VERIFICATION_CRITICAL_PROFILE_FIELDS = (
+    "farm_name",
+    "village",
+    "taluk",
+    "district",
+    "farming_type",
+    "crops_grown",
+    "farm_size",
+)
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -174,14 +186,17 @@ class ProfileSerializer(serializers.ModelSerializer):
     username = serializers.CharField(
         source="user.username", read_only=True
     )
+    farmer_name = serializers.SerializerMethodField()
     email = serializers.EmailField(
         source="user.email", read_only=True
     )
+    is_verified_farmer = serializers.SerializerMethodField()
 
     class Meta:
         model = UserProfile
         fields = [
             "username",
+            "farmer_name",
             "email",
             "role",
             "mobile",
@@ -194,6 +209,7 @@ class ProfileSerializer(serializers.ModelSerializer):
             "crops_grown",
             "farm_size",
             "is_verified_farmer",
+            "verification_status",
             "is_public_profile",
             "preferred_language",
             "created_at",
@@ -202,8 +218,23 @@ class ProfileSerializer(serializers.ModelSerializer):
         read_only_fields = [
             "role",
             "is_verified_farmer",
+            "verification_status",
             "created_at",
         ]
+
+    def get_is_verified_farmer(self, profile):
+        return (
+            profile.verification_status
+            == UserProfile.VerificationStatus.APPROVED
+        )
+
+    def get_farmer_name(self, profile):
+        name = " ".join(
+            part.strip()
+            for part in (profile.user.first_name, profile.user.last_name)
+            if part and part.strip()
+        )
+        return name or profile.user.username
 
     def validate(self, attrs):
         if self.instance and self.instance.role != "farmer":
@@ -225,9 +256,45 @@ class ProfileSerializer(serializers.ModelSerializer):
         return attrs
 
     def update(self, instance, validated_data):
-        old_picture = instance.profile_picture
-        updated_instance = super().update(instance, validated_data)
-        new_picture = updated_instance.profile_picture
+        with transaction.atomic():
+            profile = (
+                UserProfile.objects.select_for_update()
+                .select_related("user")
+                .get(pk=instance.pk)
+            )
+            previous_status = profile.verification_status
+            verified_details_changed = (
+                profile.role == "farmer"
+                and previous_status == UserProfile.VerificationStatus.APPROVED
+                and any(
+                    field in validated_data
+                    and validated_data[field] != getattr(profile, field)
+                    for field in VERIFICATION_CRITICAL_PROFILE_FIELDS
+                )
+            )
+            old_picture = profile.profile_picture
+            updated_instance = super().update(profile, validated_data)
+
+            if verified_details_changed:
+                updated_instance.verification_status = (
+                    UserProfile.VerificationStatus.PENDING
+                )
+                updated_instance.is_verified_farmer = False
+                updated_instance.save(
+                    update_fields=["verification_status", "is_verified_farmer"]
+                )
+                FarmerVerificationAudit.objects.create(
+                    farmer=updated_instance,
+                    actor=updated_instance.user,
+                    previous_status=previous_status,
+                    new_status=UserProfile.VerificationStatus.PENDING,
+                    reason=(
+                        "Verified farm details were changed. "
+                        "Re-verification is required."
+                    ),
+                )
+
+            new_picture = updated_instance.profile_picture
 
         if old_picture and (
             not new_picture or old_picture.name != new_picture.name
@@ -246,6 +313,7 @@ class ProfileSerializer(serializers.ModelSerializer):
 
 class PublicFarmerProfileSerializer(serializers.ModelSerializer):
     display_name = serializers.SerializerMethodField()
+    is_verified_farmer = serializers.SerializerMethodField()
 
     class Meta:
         model = UserProfile
@@ -273,6 +341,12 @@ class PublicFarmerProfileSerializer(serializers.ModelSerializer):
             if part and part.strip()
         )
         return name or "Farmer"
+
+    def get_is_verified_farmer(self, profile):
+        return (
+            profile.verification_status
+            == UserProfile.VerificationStatus.APPROVED
+        )
 
 
 class RequestOTPSerializer(serializers.Serializer):

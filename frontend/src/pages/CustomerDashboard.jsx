@@ -7,6 +7,7 @@ import {
   getPaymentStatus,
 } from "../paymentService";
 import Navbar from "../components/Navbar";
+import FarmerReviewForm from "../components/FarmerReviewForm";
 import "./CustomerDashboard.css";
 
 function loadRazorpayScript() {
@@ -37,6 +38,9 @@ function CustomerDashboard() {
   const [paymentError, setPaymentError] = useState("");
   const [paymentSuccess, setPaymentSuccess] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [submittedReviews, setSubmittedReviews] = useState([]);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewsError, setReviewsError] = useState("");
 
   // ── Profile / Edit ──────────────────────────────────────
   const [activeTab, setActiveTab] = useState("orders"); // "orders" | "profile"
@@ -137,9 +141,27 @@ function CustomerDashboard() {
     }
   };
 
+  const fetchSubmittedReviews = async () => {
+    if (!token) return;
+    setReviewsLoading(true);
+    setReviewsError("");
+    try {
+      const response = await API.get("reviews/my/", {
+        headers: { Authorization: `Token ${token}` },
+      });
+      setSubmittedReviews(Array.isArray(response.data) ? response.data : []);
+    } catch (requestError) {
+      console.error("Fetching submitted farmer reviews failed:", requestError);
+      setReviewsError("Unable to load your submitted reviews.");
+    } finally {
+      setReviewsLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchOrders();
     fetchProfile();
+    fetchSubmittedReviews();
   }, []);
 
   const handleCancelOrder = async (orderId) => {
@@ -708,7 +730,26 @@ function CustomerDashboard() {
 
             {!loading && !error && filteredOrders.length > 0 && (
               <div className="customer-orders-list">
-                {filteredOrders.map((order) => (
+                {filteredOrders.map((order) => {
+                  const eligibleFarmers = new Map();
+                  const orderItems = Array.isArray(order.items) ? order.items : [];
+                  const orderIsCompleted =
+                    String(order.status).trim().toLowerCase() === "completed";
+                  if (orderIsCompleted) {
+                    orderItems.forEach((item) => {
+                      if (item.seller_profile_id == null) return;
+                      const farmerId = item.seller_profile_id;
+                      const farmerKey = String(farmerId);
+                      if (!eligibleFarmers.has(farmerKey)) {
+                        eligibleFarmers.set(farmerKey, {
+                          id: farmerId,
+                          name: item.farmer_name,
+                        });
+                      }
+                    });
+                  }
+
+                  return (
                   <article className="customer-order-card" key={order.id}>
                     {/* ORDER HEADER */}
                     <div className="customer-order-top">
@@ -746,7 +787,7 @@ function CustomerDashboard() {
                             </div>
 
                             <div className="customer-order-item-meta">
-                              <span>Farmer: {item.seller_name}</span>
+                              <span>Farmer: {item.farmer_name}</span>
                               <span>Quantity: {item.quantity}</span>
                               <span>Price: ₹{item.unit_price}</span>
                             </div>
@@ -875,8 +916,77 @@ function CustomerDashboard() {
                           </button>
                         )}
                     </div>
+                    {orderIsCompleted && (
+                        <section className="customer-farmer-review-section">
+                          <div>
+                            <h4>Rate Your Farmer</h4>
+                            <p>
+                              Review the farmers who supplied completed items in
+                              this order.
+                            </p>
+                          </div>
+                          {reviewsLoading && (
+                            <p className="customer-review-state" role="status">
+                              Checking submitted reviews…
+                            </p>
+                          )}
+                          {!reviewsLoading && reviewsError && (
+                            <div className="customer-review-error" role="alert">
+                              <p>{reviewsError}</p>
+                              <button
+                                type="button"
+                                onClick={fetchSubmittedReviews}
+                              >
+                                Retry
+                              </button>
+                            </div>
+                          )}
+                          {!reviewsLoading &&
+                            !reviewsError &&
+                            Array.from(eligibleFarmers.values()).map((farmer) => {
+                              const submittedReview = submittedReviews.find(
+                                (review) =>
+                                  String(review.order_id) === String(order.id) &&
+                                  String(review.farmer_id) === farmer.id,
+                              );
+                              return submittedReview ? (
+                                <p
+                                  className="customer-review-submitted"
+                                  key={farmer.id}
+                                  role="status"
+                                >
+                                  ✓ Review submitted for {farmer.name}
+                                </p>
+                              ) : (
+                                <FarmerReviewForm
+                                  key={farmer.id}
+                                  orderId={order.id}
+                                  farmerId={farmer.id}
+                                  farmerName={farmer.name}
+                                  onSubmitted={(review) =>
+                                    setSubmittedReviews((current) => [
+                                      review,
+                                      ...current,
+                                    ])
+                                  }
+                                />
+                              );
+                            })}
+                          {!reviewsLoading &&
+                            !reviewsError &&
+                            eligibleFarmers.size === 0 && (
+                              <p className="customer-review-state" role="status">
+                                {orderItems.length === 0
+                                  ? "This completed order has no recorded items, so a farmer cannot be identified for a review."
+                                  : "The order items do not include a farmer profile ID, so a review cannot be created."}
+                                {" "}Contact support if this seems incorrect.
+                              </p>
+                            )}
+                        </section>
+                    )}
                   </article>
-                ))}
+                  );
+                })}
               </div>
             )}
           </section>

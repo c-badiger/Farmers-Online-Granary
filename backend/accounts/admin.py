@@ -11,14 +11,14 @@ class UserProfileAdmin(admin.ModelAdmin):
         "mobile",
         "district",
         "farming_type",
-        "is_verified_farmer",
+        "verification_status",
     )
 
     list_filter = (
         "role",
         "district",
         "farming_type",
-        "is_verified_farmer",
+        "verification_status",
     )
 
     search_fields = (
@@ -30,7 +30,7 @@ class UserProfileAdmin(admin.ModelAdmin):
         "crops_grown",
     )
 
-    list_editable = ("is_verified_farmer",)
+    readonly_fields = ("is_verified_farmer", "verification_status")
 
     fieldsets = (
         ("Account Information", {"fields": ("user", "role", "mobile")}),
@@ -46,6 +46,9 @@ class UserProfileAdmin(admin.ModelAdmin):
                 )
             },
         ),
-        ("Verification", {"fields": ("is_verified_farmer",)}),
+        (
+            "Verification",
+            {"fields": ("verification_status", "is_verified_farmer")},
+        ),
         ("Preferences", {"fields": ("preferred_language",)}),
     )
