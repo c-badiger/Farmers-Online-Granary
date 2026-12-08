@@ -17,13 +17,13 @@ urlpatterns = [
     path("api/orders/", include("orders.urls")),
     path("api/reviews/", include("reviews.urls")),
     path("api/market-prices/", include("market_prices.urls")),
+    path("api/granary-support/", include("granary_support.urls")),
 
     # Harvest Demand Planner
     path("api/harvest-planner/", include("harvest_planner.urls")),
 
     # Friend's new features
     path("api/fpos/", include("fpos.urls")),
-    path("api/farming-assistant/", include("farming_assistant.urls")),
     path(
         "api/supermarket-prices/",
         include("supermarket_prices.urls"),

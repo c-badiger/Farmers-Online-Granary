@@ -4,6 +4,10 @@ from .models import Supermarket, SupermarketPrice
 from .providers import PROVIDERS
 
 
+def normalize_location_name(value):
+    return value.strip().title()
+
+
 class SupermarketSerializer(serializers.ModelSerializer):
     class Meta:
         model = Supermarket
@@ -65,6 +69,12 @@ class SupermarketPriceSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
 
+    def validate_state(self, value):
+        return normalize_location_name(value)
+
+    def validate_district(self, value):
+        return normalize_location_name(value)
+
     def validate(self, attrs):
         supermarket = attrs.get(
             "supermarket",
@@ -114,6 +124,7 @@ class PublicSupermarketPriceSerializer(serializers.ModelSerializer):
     class Meta:
         model = SupermarketPrice
         fields = [
+            "id",
             "retailer_name",
             "product_name",
             "brand",

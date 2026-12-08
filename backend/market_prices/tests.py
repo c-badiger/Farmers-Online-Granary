@@ -419,7 +419,7 @@ class APMCCatalogViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["source"], "CEDA AGMARKNET")
-        self.assertEqual(len(response.data["prices"]), 5)
+        self.assertEqual(len(response.data["prices"]), 6)
         self.assertEqual(
             response.data["prices"][0],
             {
@@ -437,12 +437,23 @@ class APMCCatalogViewTests(TestCase):
         )
         self.assertFalse(response.data["fallback"])
         self.assertIn("cached", response.data)
-        self.assertEqual(fetch_prices.call_count, 5)
+        self.assertEqual(fetch_prices.call_count, 6)
         fetch_prices.assert_any_call(
             commodity_id=1,
             from_date="2025-03-01",
             to_date="2025-06-01",
         )
+        fetch_prices.assert_any_call(
+            commodity_id=3,
+            from_date="2025-03-01",
+            to_date="2025-06-01",
+        )
+        rice_price = next(
+            price
+            for price in response.data["prices"]
+            if price["commodity_id"] == 3
+        )
+        self.assertEqual(rice_price["commodity"], "Rice")
 
     def test_selected_commodity_must_be_supported(self):
         response = self.client.get(
@@ -515,6 +526,68 @@ class APMCCatalogViewTests(TestCase):
         )
         fetch_prices.assert_called_once_with(
             commodity_id=1,
+            state_id=29,
+            district_id=562,
+            market_id=116,
+            from_date="2025-03-01",
+            to_date="2025-06-01",
+        )
+
+    def test_selected_rice_prices_use_agmarknet_commodity_id_three(self):
+        selected_market = {
+            "market_id": 116,
+            "market_name": "Hubli (Amaragol)",
+            "census_state_id": 29,
+            "census_district_id": 562,
+        }
+        price_record = {
+            "date": "2025-05-21T00:00:00.000Z",
+            "min_price": 2220,
+            "max_price": 2369,
+            "modal_price": 2260,
+        }
+
+        with patch(
+            "market_prices.views.fetch_agmarknet_markets",
+            return_value=[selected_market],
+        ) as fetch_markets:
+            with patch(
+                "market_prices.views.fetch_agmarknet_prices",
+                return_value=[price_record],
+            ) as fetch_prices:
+                response = self.client.get(
+                    reverse("apmc-prices"),
+                    {
+                        "state_id": 29,
+                        "district_id": 562,
+                        "commodity_id": 3,
+                        "market_id": 116,
+                    },
+                )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data["prices"],
+            [
+                {
+                    "commodity": "Rice",
+                    "commodity_id": 3,
+                    "market": "Hubli (Amaragol)",
+                    "market_id": 116,
+                    **price_record,
+                    "unit": "quintal",
+                    "source": "CEDA AGMARKNET",
+                }
+            ],
+        )
+        fetch_markets.assert_called_once_with(
+            state_id=29,
+            district_id=562,
+            commodity_id=3,
+            indicator="price",
+        )
+        fetch_prices.assert_called_once_with(
+            commodity_id=3,
             state_id=29,
             district_id=562,
             market_id=116,

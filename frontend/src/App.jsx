@@ -26,6 +26,7 @@ import ForgotPassword from "./pages/ForgotPassword";
 import CustomerDashboard from "./pages/CustomerDashboard";
 import HarvestDemandPlanner from "./pages/HarvestDemandPlanner";
 import AdminDashboard from "./pages/AdminDashboard";
+import GranaryAssistant from "./components/GranaryAssistant";
 
 const CATEGORY_PILLS = [
   { value: "", label: "All" },
@@ -523,7 +524,9 @@ function App() {
           path="/harvest-planner"
           element={<HarvestDemandPlanner />}
         />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <GranaryAssistant />
     </BrowserRouter>
   );
 }

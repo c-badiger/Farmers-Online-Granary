@@ -377,11 +377,15 @@ class SupermarketPriceAdminAPITests(TestCase):
                 "normalized_price_per_kg": "1.00",
                 "price_type": "online",
                 "date_checked": "2026-12-03",
+                "state": "  karnataka ",
+                "district": "  dharwad ",
             },
             format="json",
         )
 
         self.assertEqual(create_response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(create_response.data["state"], "Karnataka")
+        self.assertEqual(create_response.data["district"], "Dharwad")
         self.assertEqual(
             create_response.data["source_type"],
             SupermarketPrice.SourceType.MANUAL,
@@ -407,6 +411,19 @@ class SupermarketPriceAdminAPITests(TestCase):
             patch_response.data["normalized_price_per_kg"],
             "40.00",
         )
+
+    def test_price_updates_normalize_location_fields(self):
+        self.authenticate_as(self.admin_user)
+
+        response = self.client.patch(
+            reverse("price-detail", args=[self.price.pk]),
+            {"state": "  kArNaTaKa ", "district": "  dHaRwAd  "},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["state"], "Karnataka")
+        self.assertEqual(response.data["district"], "Dharwad")
 
     def test_deactivation_preserves_historical_price_record(self):
         self.authenticate_as(self.admin_user)
@@ -640,6 +657,7 @@ class PublicSupermarketPriceAPITests(TestCase):
             response.data["prices"][0]["product_name"],
             price.product_name,
         )
+        self.assertEqual(response.data["prices"][0]["id"], price.pk)
 
     def test_public_endpoint_rejects_non_get_methods(self):
         for method in ("post", "put", "patch", "delete"):
@@ -693,6 +711,7 @@ class PublicSupermarketPriceAPITests(TestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["result_count"], 1)
+        self.assertEqual(response.data["record_counts"]["matched"], 1)
         self.assertEqual(
             response.data["prices"][0]["product_name"],
             matched.product_name,
@@ -724,6 +743,17 @@ class PublicSupermarketPriceAPITests(TestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["result_count"], 1)
+        self.assertEqual(
+            response.data["record_counts"],
+            {
+                "matched": 4,
+                "active": 3,
+                "location_matched": 3,
+                "filtered": 3,
+                "expired": 2,
+                "eligible": 1,
+            },
+        )
         self.assertEqual(
             response.data["prices"][0]["product_name"],
             current.product_name,
@@ -761,7 +791,7 @@ class PublicSupermarketPriceAPITests(TestCase):
             "automatic",
         )
 
-    def test_state_district_pincode_and_price_type_filters_are_exact(self):
+    def test_district_pincode_and_price_type_filters_remain_exact(self):
         expected = self.make_price()
         self.make_price(state="Maharashtra")
         self.make_price(district="Belagavi")
@@ -783,7 +813,61 @@ class PublicSupermarketPriceAPITests(TestCase):
         )
         self.assertEqual(
             self.get_prices(state="karnataka").data["result_count"],
-            0,
+            4,
+        )
+
+    def test_state_filter_is_case_insensitive_for_stored_values(self):
+        uppercase = self.make_price(
+            product_name="Uppercase state",
+            state="Karnataka",
+        )
+        lowercase = self.make_price(
+            product_name="Lowercase state",
+            state="karnataka",
+        )
+
+        for requested_state in ("Karnataka", "karnataka"):
+            with self.subTest(requested_state=requested_state):
+                response = self.get_prices(state=requested_state)
+
+                self.assertEqual(response.status_code, status.HTTP_200_OK)
+                self.assertEqual(response.data["result_count"], 2)
+                self.assertEqual(
+                    {item["id"] for item in response.data["prices"]},
+                    {uppercase.pk, lowercase.pk},
+                )
+
+    def test_district_filter_is_case_insensitive_but_exact(self):
+        matching = self.make_price(product_name="Dharwad match")
+        nonmatching = self.make_price(
+            product_name="Dharwad Rural",
+            district="Dharwad Rural",
+        )
+
+        response = self.get_prices(district="dharwad")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["result_count"], 1)
+        self.assertEqual(response.data["prices"][0]["id"], matching.pk)
+        self.assertNotEqual(response.data["prices"][0]["id"], nonmatching.pk)
+
+    def test_response_counts_report_records_excluded_by_location(self):
+        self.make_price(state="Karnataka")
+        self.make_price(state="Maharashtra")
+
+        response = self.get_prices(state="Goa")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            response.data["record_counts"],
+            {
+                "matched": 2,
+                "active": 2,
+                "location_matched": 0,
+                "filtered": 0,
+                "expired": 0,
+                "eligible": 0,
+            },
         )
 
     def test_invalid_location_and_price_type_filters_are_rejected(self):
@@ -861,7 +945,7 @@ class PublicSupermarketPriceAPITests(TestCase):
         self.assertEqual(response.data["result_count"], 0)
 
     def test_public_response_omits_internal_and_administrative_fields(self):
-        self.make_price(
+        price = self.make_price(
             external_product_id="internal-retailer-id",
             gtin="01234567890123",
             source_url_approved=True,
@@ -871,8 +955,8 @@ class PublicSupermarketPriceAPITests(TestCase):
         price_data = response.data["prices"][0]
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(price_data["id"], price.pk)
         for field in (
-            "id",
             "external_product_id",
             "gtin",
             "is_active",

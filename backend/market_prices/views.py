@@ -299,6 +299,7 @@ class APMCPriceView(APIView):
 
     COMMODITIES = {
         1: "Wheat",
+        3: "Rice",
         5: "Jowar",
         30: "Ragi",
         49: "Tur / Arhar",

@@ -62,21 +62,36 @@ class PublicSupermarketPriceListView(APIView):
         matched_prices = SupermarketPrice.objects.filter(
             matched_product=product,
         )
-        match_status = (
-            "matched" if matched_prices.exists() else "unmatched"
-        )
+        matched_count = matched_prices.count()
+        match_status = "matched" if matched_count else "unmatched"
 
-        queryset = matched_prices.filter(is_active=True).select_related(
-            "supermarket",
-        )
-        for field in ("state", "district", "pincode", "price_type"):
+        active_queryset = matched_prices.filter(is_active=True)
+        active_count = active_queryset.count()
+        location_queryset = active_queryset
+        for field in ("state", "district", "pincode"):
             if field in filters:
-                queryset = queryset.filter(**{field: filters[field]})
+                lookup = field
+                if field in ("state", "district"):
+                    lookup = f"{field}__iexact"
+                location_queryset = location_queryset.filter(
+                    **{lookup: filters[field]}
+                )
 
+        location_matched_count = location_queryset.count()
+        queryset = location_queryset
+        if "price_type" in filters:
+            queryset = queryset.filter(price_type=filters["price_type"])
+
+        candidates = list(queryset.select_related("supermarket"))
         as_of = timezone.now()
+        expired_count = sum(
+            price.get_freshness_status(as_of)
+            == SupermarketPrice.FreshnessStatus.EXPIRED
+            for price in candidates
+        )
         prices = [
             price
-            for price in queryset
+            for price in candidates
             if price.get_freshness_status(as_of)
             != SupermarketPrice.FreshnessStatus.EXPIRED
         ]
@@ -92,6 +107,14 @@ class PublicSupermarketPriceListView(APIView):
                     for field in ("state", "district", "pincode", "price_type")
                 },
                 "match_status": match_status,
+                "record_counts": {
+                    "matched": matched_count,
+                    "active": active_count,
+                    "location_matched": location_matched_count,
+                    "filtered": len(candidates),
+                    "expired": expired_count,
+                    "eligible": len(prices),
+                },
                 "result_count": len(prices),
                 "prices": PublicSupermarketPriceSerializer(
                     prices,

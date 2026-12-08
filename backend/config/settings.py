@@ -11,8 +11,10 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import ipaddress
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 from corsheaders.defaults import default_headers
 from django.core.exceptions import ImproperlyConfigured
 
@@ -21,6 +23,59 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 from dotenv import load_dotenv
 
 load_dotenv(BASE_DIR / ".env")
+
+GRANARY_OLLAMA_BASE_URL = os.environ.get(
+    "GRANARY_OLLAMA_BASE_URL",
+    "http://127.0.0.1:11434",
+).rstrip("/")
+_ollama_url = urlsplit(GRANARY_OLLAMA_BASE_URL)
+_ollama_hostname = _ollama_url.hostname or ""
+try:
+    _ollama_url.port
+    _ollama_is_loopback = ipaddress.ip_address(_ollama_hostname).is_loopback
+except ValueError as exc:
+    if "port" in str(exc).lower():
+        raise ImproperlyConfigured(
+            "GRANARY_OLLAMA_BASE_URL must contain a valid local service URL."
+        ) from exc
+    _ollama_is_loopback = _ollama_hostname.lower() in {
+        "localhost",
+        "host.docker.internal",
+    }
+
+if (
+    _ollama_url.scheme != "http"
+    or not _ollama_is_loopback
+    or _ollama_url.username
+    or _ollama_url.password
+    or _ollama_url.path not in ("", "/")
+    or _ollama_url.query
+    or _ollama_url.fragment
+):
+    raise ImproperlyConfigured(
+        "GRANARY_OLLAMA_BASE_URL must use HTTP and point to a local Ollama service."
+    )
+
+GRANARY_OLLAMA_MODEL = os.environ.get(
+    "GRANARY_OLLAMA_MODEL",
+    "llama3.2:1b",
+).strip()
+if not GRANARY_OLLAMA_MODEL:
+    raise ImproperlyConfigured("GRANARY_OLLAMA_MODEL must not be empty.")
+
+try:
+    GRANARY_OLLAMA_TIMEOUT_SECONDS = float(
+        os.environ.get("GRANARY_OLLAMA_TIMEOUT_SECONDS", "20")
+    )
+except ValueError as exc:
+    raise ImproperlyConfigured(
+        "GRANARY_OLLAMA_TIMEOUT_SECONDS must be a positive number."
+    ) from exc
+
+if not 0 < GRANARY_OLLAMA_TIMEOUT_SECONDS <= 120:
+    raise ImproperlyConfigured(
+        "GRANARY_OLLAMA_TIMEOUT_SECONDS must be between 0 and 120."
+    )
 
 RAZORPAY_ENVIRONMENT = os.environ.get("RAZORPAY_ENVIRONMENT", "test").lower()
 RAZORPAY_KEY_ID = os.environ.get("RAZORPAY_KEY_ID", "")
@@ -91,17 +146,10 @@ INSTALLED_APPS = [
     "market_prices",
     "harvest_planner",
     "fpos",
-    "farming_assistant",
     "supermarket_prices",
     "reviews",
+    "granary_support",
 ]
-
-OLLAMA_BASE_URL = os.environ.get(
-    "OLLAMA_BASE_URL",
-    "http://localhost:11434",
-).rstrip("/")
-OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "llama3.2:1b")
-FARMING_ASSISTANT_OLLAMA_TIMEOUT_SECONDS = 120
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
@@ -224,6 +272,10 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework.authentication.TokenAuthentication",
     ],
+    "DEFAULT_THROTTLE_RATES": {
+        "granary_support_anon": "5/min",
+        "granary_support_user": "15/min",
+    },
 }
 
 MEDIA_URL = "/media/"

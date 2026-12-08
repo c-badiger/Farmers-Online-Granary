@@ -273,7 +273,6 @@ function Navbar() {
             Price Comparison
           </Link>
 
-          <Link to="/price-comparison">Market Insights</Link>
           <Link
   to="/harvest-planner"
   className={

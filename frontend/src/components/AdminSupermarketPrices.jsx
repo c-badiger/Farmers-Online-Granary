@@ -43,6 +43,15 @@ function today() {
   return localDate.toISOString().slice(0, 10);
 }
 
+function normalizeLocationName(value) {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/(^|[^\p{L}\p{N}])(\p{L})/gu, (_, boundary, letter) =>
+      `${boundary}${letter.toUpperCase()}`
+    );
+}
+
 function formatDateTimeLocal(value) {
   if (!value) return "";
   const date = new Date(value);
@@ -471,8 +480,8 @@ function AdminSupermarketPrices() {
       brand: priceDraft.brand.trim(),
       pack_size: priceDraft.pack_size,
       pack_price: priceDraft.pack_price,
-      state: priceDraft.state.trim(),
-      district: priceDraft.district.trim(),
+      state: normalizeLocationName(priceDraft.state),
+      district: normalizeLocationName(priceDraft.district),
       pincode,
       source_url: sourceUrl,
       source_url_approved: Boolean(

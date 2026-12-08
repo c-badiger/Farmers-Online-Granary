@@ -1,6 +1,5 @@
 import FarmerProductManager from "../components/FarmerProductManager";
 import FarmerProductQuality from "../components/FarmerProductQuality";
-import FarmingAssistant from "../components/FarmingAssistant";
 import FpoConnect from "../components/FpoConnect";
 import FarmerReviewsPanel from "../components/FarmerReviewsPanel";
 import FarmerVerificationPanel from "../components/FarmerVerificationPanel";
@@ -82,7 +81,6 @@ const NAV_ITEMS = [
   { key: "products", label: "My Products", icon: "🌾" },
   { key: "product-quality", label: "Product Quality", icon: "🔎" },
   { key: "fpo-connect", label: "FPO Connect", icon: "🤝" },
-  { key: "farming-assistant", label: "AI Farming Assistant", icon: "🌱" },
   { key: "orders", label: "My Orders", icon: "📦" },
   { key: "verification", label: "Verification Status", icon: "✓" },
   { key: "reviews", label: "My Reviews", icon: "⭐" },
@@ -730,11 +728,6 @@ function FarmerDashboard() {
           {activeTab === "fpo-connect" && (
             <div className="fd-tab-panel">
               <FpoConnect />
-            </div>
-          )}
-          {activeTab === "farming-assistant" && (
-            <div className="fd-tab-panel">
-              <FarmingAssistant farmProfile={profile} />
             </div>
           )}
           {/* SMART FAIR PRICE ADVISOR */}
