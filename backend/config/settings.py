@@ -124,6 +124,64 @@ if not SECRET_KEY:
         )
     SECRET_KEY = "local-development-only-not-for-production"
 
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+SUPABASE_SECRET_KEY = os.environ.get("SUPABASE_SECRET_KEY", "").strip()
+_missing_supabase_config = [
+    name
+    for name, value in (
+        ("SUPABASE_URL", SUPABASE_URL),
+        ("SUPABASE_SECRET_KEY", SUPABASE_SECRET_KEY),
+    )
+    if not value
+]
+if not DEBUG and _missing_supabase_config:
+    raise ImproperlyConfigured(
+        "SUPABASE_URL and SUPABASE_SECRET_KEY must be configured when "
+        "DJANGO_DEBUG is false."
+    )
+if _missing_supabase_config and len(_missing_supabase_config) == 1:
+    raise ImproperlyConfigured(
+        "SUPABASE_URL and SUPABASE_SECRET_KEY must be configured together."
+    )
+
+SUPABASE_STORAGE_ENABLED = not _missing_supabase_config
+SUPABASE_PUBLIC_BUCKET = "granary-public"
+SUPABASE_PRIVATE_BUCKET = "granary-private"
+if SUPABASE_STORAGE_ENABLED:
+    _supabase_url = urlsplit(SUPABASE_URL)
+    _supabase_hostname = (_supabase_url.hostname or "").lower()
+    try:
+        _supabase_url.port
+    except ValueError as exc:
+        raise ImproperlyConfigured(
+            "SUPABASE_URL must be an HTTPS project URL "
+            "(HTTP is allowed only for local development)."
+        ) from exc
+    try:
+        _supabase_is_loopback = ipaddress.ip_address(
+            _supabase_hostname
+        ).is_loopback
+    except ValueError:
+        _supabase_is_loopback = _supabase_hostname == "localhost"
+    _supabase_scheme_is_allowed = _supabase_url.scheme == "https" or (
+        DEBUG
+        and _supabase_url.scheme == "http"
+        and _supabase_is_loopback
+    )
+    if (
+        not _supabase_scheme_is_allowed
+        or not _supabase_hostname
+        or _supabase_url.username
+        or _supabase_url.password
+        or _supabase_url.path not in ("", "/")
+        or _supabase_url.query
+        or _supabase_url.fragment
+    ):
+        raise ImproperlyConfigured(
+            "SUPABASE_URL must be an HTTPS project URL "
+            "(HTTP is allowed only for local development)."
+        )
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
@@ -161,6 +219,8 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+if not DEBUG:
+    MIDDLEWARE.insert(2, "whitenoise.middleware.WhiteNoiseMiddleware")
 
 ROOT_URLCONF = "config.urls"
 
@@ -213,6 +273,7 @@ DATABASES = {
 }
 if not DEBUG:
     DATABASES["default"]["OPTIONS"] = {"sslmode": "require"}
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
@@ -249,6 +310,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 
 # Email
@@ -287,7 +349,7 @@ PRIVATE_MEDIA_ROOT = Path(
     or BASE_DIR / "private_media" / "verification_documents"
 )
 
-CORS_ALLOWED_ORIGINS = [
+_LOCAL_FRONTEND_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "http://localhost:5174",
@@ -295,6 +357,16 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:5175",
     "http://127.0.0.1:5175",
 ]
+_FRONTEND_ORIGINS = [
+    origin.strip().rstrip("/")
+    for origin in os.environ.get("FRONTEND_ORIGINS", "").split(",")
+    if origin.strip()
+]
+CORS_ALLOWED_ORIGINS = list(_FRONTEND_ORIGINS)
+CSRF_TRUSTED_ORIGINS = list(_FRONTEND_ORIGINS)
+if DEBUG:
+    CORS_ALLOWED_ORIGINS = [*_LOCAL_FRONTEND_ORIGINS, *CORS_ALLOWED_ORIGINS]
+    CSRF_TRUSTED_ORIGINS = [*_LOCAL_FRONTEND_ORIGINS, *CSRF_TRUSTED_ORIGINS]
 
 CORS_ALLOW_HEADERS = (
     *default_headers,
@@ -303,9 +375,17 @@ CORS_ALLOW_HEADERS = (
 
 STORAGES = {
     "default": {
-        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "BACKEND": (
+            "products.storage.SupabaseMediaStorage"
+            if SUPABASE_STORAGE_ENABLED
+            else "django.core.files.storage.FileSystemStorage"
+        ),
     },
     "staticfiles": {
-        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+        "BACKEND": (
+            "django.contrib.staticfiles.storage.StaticFilesStorage"
+            if DEBUG
+            else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        ),
     },
 }

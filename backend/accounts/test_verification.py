@@ -330,6 +330,8 @@ class FarmerVerificationApiTests(TestCase):
         )
         self.client.force_authenticate(self.customer.user)
         self.assertEqual(self.client.get(download_url).status_code, 403)
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get(download_url).status_code, 401)
         self.assertEqual(
             self.client.get(f"/media/{document.file.name}").status_code,
             404,

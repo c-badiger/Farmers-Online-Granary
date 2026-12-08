@@ -3,7 +3,7 @@ import mimetypes
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.db.models import Count, Q
-from django.http import FileResponse
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
@@ -138,6 +138,8 @@ class FarmerVerificationDocumentDownloadView(APIView):
                 "You are not allowed to access this verification document."
             )
 
+        if not document.file.storage.exists(document.file.name):
+            raise Http404("Verification document not found.")
         document.file.open("rb")
         content_type = mimetypes.guess_type(document.original_filename)[0]
         response = FileResponse(
