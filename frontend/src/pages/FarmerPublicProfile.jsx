@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import API from "../api";
 import Navbar from "../components/Navbar";
+import { formatQuantity } from "../utils/quantity";
 import PublicFarmerReviews from "../components/PublicFarmerReviews";
 import "./FarmerPublicProfile.css";
 
@@ -402,8 +403,7 @@ function FarmerPublicProfile() {
                         product.quantity !== "" && (
                           <div className="market-product-quantity">
                             <span aria-hidden="true">📦</span>
-                            {product.quantity}
-                            {product.unit ? ` ${product.unit}` : ""}
+                            {formatQuantity(product.quantity, product.unit)}
                           </div>
                         )}
                     </div>

@@ -2,6 +2,14 @@ import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import API from "../api";
 import Navbar from "../components/Navbar";
+import {
+  formatQuantity,
+  isWeightUnit,
+  isQuantityValid,
+  minimumQuantity,
+  minimumQuantityMessage,
+  quantityStep,
+} from "../utils/quantity";
 import "./ProductDetails.css";
 
 function ProductDetails() {
@@ -20,7 +28,7 @@ function ProductDetails() {
     report: null,
     error: "",
   });
-  const [quantity, setQuantity] = useState(1);
+  const [quantity, setQuantity] = useState("");
   const [cartMessage, setCartMessage] = useState("");
 
   useEffect(() => {
@@ -160,11 +168,14 @@ function ProductDetails() {
 
   const availableStock = Number(product.quantity);
   const inStock = availableStock > 0;
-  const numericQuantity = Number(quantity) || 1;
+  const minimum = minimumQuantity(product.unit);
+  const numericQuantity = Number(quantity === "" ? minimum : quantity);
+  const step = quantityStep(product.unit);
+  const canOrder = availableStock >= minimum;
 
   const handleStepQuantity = (delta) => {
-    const next = numericQuantity + delta;
-    if (next < 1 || next > availableStock) return;
+    const next = Number((numericQuantity + delta * step).toFixed(3));
+    if (next < minimum || next > availableStock) return;
     setQuantity(next);
     setCartMessage("");
   };
@@ -173,15 +184,18 @@ function ProductDetails() {
     const selectedQuantity = Number(quantity);
 
     if (
-      !Number.isInteger(selectedQuantity) ||
-      selectedQuantity <= 0 ||
-      selectedQuantity > availableStock
+      !isQuantityValid(selectedQuantity, product.unit, availableStock)
     ) {
-      setCartMessage("Please enter a valid available quantity.");
+      setCartMessage(
+        selectedQuantity < minimum
+          ? minimumQuantityMessage(product.unit) ||
+            "Please enter a valid available quantity."
+          : "Please enter a valid available quantity.",
+      );
       return;
     }
 
-    let existingCart = [];
+    let existingCart;
 
     try {
       existingCart = JSON.parse(localStorage.getItem("cart") || "[]");
@@ -198,8 +212,23 @@ function ProductDetails() {
     );
 
     if (existingItem) {
+      if (existingItem.unit && existingItem.unit !== product.unit) {
+        setCartMessage(
+          "The selling unit changed. Remove this cart item and add it again.",
+        );
+        return;
+      }
+
       const updatedQuantity =
         Number(existingItem.quantity) + selectedQuantity;
+
+      if (!isQuantityValid(existingItem.quantity, product.unit, availableStock)) {
+        setCartMessage(
+          minimumQuantityMessage(product.unit) ||
+            "The existing cart quantity is invalid.",
+        );
+        return;
+      }
 
       if (updatedQuantity > availableStock) {
         setCartMessage("Not enough stock available.");
@@ -282,7 +311,7 @@ function ProductDetails() {
             <div className="details-stock-box">
               <span>Available quantity</span>
               <strong>
-                {product.quantity} {product.unit}
+                {formatQuantity(product.quantity, product.unit)}
               </strong>
             </div>
 
@@ -321,6 +350,20 @@ function ProductDetails() {
 
             {inStock ? (
               <div className="details-purchase-box">
+                {isWeightUnit(product.unit) && (
+                  <aside
+                    className="details-bulk-order-info"
+                    aria-label="Bulk ordering information"
+                  >
+                    <strong>Bulk Ordering</strong>
+                    <p>
+                      Farmer’s Online Granary supports bulk purchasing directly
+                      from farmers. The minimum order quantity is{" "}
+                      <strong>20 kg per product.</strong>
+                    </p>
+                  </aside>
+                )}
+
                 <div className="quantity-selector">
                   <label htmlFor="product-quantity">Quantity</label>
 
@@ -329,7 +372,7 @@ function ProductDetails() {
                       type="button"
                       className="details-qty-btn"
                       onClick={() => handleStepQuantity(-1)}
-                      disabled={numericQuantity <= 1}
+                      disabled={numericQuantity <= minimum}
                       aria-label="Decrease quantity"
                     >
                       −
@@ -338,9 +381,10 @@ function ProductDetails() {
                     <input
                       id="product-quantity"
                       type="number"
-                      min="1"
+                      min={minimum}
+                      step={step}
                       max={product.quantity}
-                      value={quantity}
+                      value={quantity === "" ? minimum : quantity}
                       onChange={(e) => {
                         const value = e.target.value;
                         setQuantity(value === "" ? "" : Number(value));
@@ -360,15 +404,24 @@ function ProductDetails() {
                   </div>
 
                   <span className="details-qty-unit">{product.unit}</span>
+                  <span className="details-qty-unit">
+                    {formatQuantity(numericQuantity, product.unit)}
+                  </span>
                 </div>
 
                 <button
                   type="button"
                   className="add-to-cart-btn"
                   onClick={handleAddToCart}
+                  disabled={!canOrder}
                 >
                   🛒 Add to Cart
                 </button>
+                {!canOrder && (
+                  <p className="cart-message" role="status">
+                    {minimumQuantityMessage(product.unit)}
+                  </p>
+                )}
               </div>
             ) : (
               <p className="out-of-stock">Out of stock</p>

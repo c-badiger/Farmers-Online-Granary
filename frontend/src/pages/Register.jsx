@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react";
 import API from "../api";
 import "./Register.css";
 
@@ -27,6 +28,8 @@ function Register() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const handleChange = (e) => {
     setFormData({
@@ -229,32 +232,68 @@ function Register() {
 
           <div className="register-field">
             <label htmlFor="reg-password">Password</label>
-            <input
-              id="reg-password"
-              type="password"
-              name="password"
-              placeholder="Minimum 8 characters"
-              value={formData.password}
-              onChange={handleChange}
-              minLength={8}
-              autoComplete="new-password"
-              required
-            />
+            <div className="password-input-wrapper">
+              <input
+                id="reg-password"
+                type={showPassword ? "text" : "password"}
+                name="password"
+                placeholder="Minimum 8 characters"
+                value={formData.password}
+                onChange={handleChange}
+                minLength={8}
+                autoComplete="new-password"
+                required
+              />
+              <button
+                type="button"
+                className="password-visibility-toggle"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword((visible) => !visible)}
+              >
+                {showPassword ? (
+                  <EyeOff size={18} aria-hidden="true" />
+                ) : (
+                  <Eye size={18} aria-hidden="true" />
+                )}
+              </button>
+            </div>
           </div>
 
           {formData.role === "farmer" && (
             <div className="register-field">
               <label htmlFor="reg-confirm-password">Confirm Password</label>
-              <input
-                id="reg-confirm-password"
-                type="password"
-                name="confirm_password"
-                placeholder="Re-enter your password"
-                value={formData.confirm_password}
-                onChange={handleChange}
-                autoComplete="new-password"
-                required
-              />
+              <div className="password-input-wrapper">
+                <input
+                  id="reg-confirm-password"
+                  type={showConfirmPassword ? "text" : "password"}
+                  name="confirm_password"
+                  placeholder="Re-enter your password"
+                  value={formData.confirm_password}
+                  onChange={handleChange}
+                  autoComplete="new-password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="password-visibility-toggle"
+                  aria-label={
+                    showConfirmPassword
+                      ? "Hide confirm password"
+                      : "Show confirm password"
+                  }
+                  aria-pressed={showConfirmPassword}
+                  onClick={() =>
+                    setShowConfirmPassword((visible) => !visible)
+                  }
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff size={18} aria-hidden="true" />
+                  ) : (
+                    <Eye size={18} aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </div>
           )}
 

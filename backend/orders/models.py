@@ -295,9 +295,11 @@ class OrderItem(models.Model):
     )
 
     quantity = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
+        max_digits=11,
+        decimal_places=3,
     )
+
+    quantity_unit = models.CharField(max_length=20, null=True, blank=True)
 
     unit_price = models.DecimalField(
         max_digits=10,

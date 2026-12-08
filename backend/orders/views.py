@@ -23,6 +23,7 @@ from .serializers import (
 
 from accounts.models import UserProfile
 from products.models import Product
+from products.quantity import convert_quantity, validate_order_quantity
 from django.core.exceptions import ImproperlyConfigured
 
 from .payment_services import (
@@ -38,6 +39,25 @@ from .payment_services import (
     process_razorpay_webhook,
     verify_razorpay_payment,
 )
+
+
+def _quantity_for_current_stock_unit(order_item, product):
+    source_unit = order_item.quantity_unit or product.unit
+    try:
+        return convert_quantity(
+            order_item.quantity,
+            source_unit,
+            product.unit,
+        )
+    except ValueError as error:
+        raise ValidationError(
+            {
+                "quantity": (
+                    "Stock cannot be restored because the product changed "
+                    "between piece and weight units."
+                )
+            }
+        ) from error
 
 
 class OrderCreateView(generics.CreateAPIView):
@@ -197,9 +217,27 @@ class OrderCreateView(generics.CreateAPIView):
                         f"Product {product_id} is unavailable."
                     )
 
+                submitted_unit = item_data.get("unit")
+                if submitted_unit and submitted_unit != product.unit:
+                    raise ValidationError(
+                        {
+                            f"product_{product_id}": (
+                                "The product selling unit changed. Refresh your "
+                                "cart before placing the order."
+                            )
+                        }
+                    )
+
                 if product.seller == profile:
                     raise ValidationError(
                         "You cannot order your own product."
+                    )
+
+                try:
+                    validate_order_quantity(quantity, product.unit)
+                except ValueError as error:
+                    raise ValidationError(
+                        {f"product_{product_id}": str(error)}
                     )
 
                 if quantity > product.quantity:
@@ -215,6 +253,7 @@ class OrderCreateView(generics.CreateAPIView):
                     product=product,
                     seller=product.seller,
                     quantity=quantity,
+                    quantity_unit=product.unit,
                     unit_price=product.price,
                 )
 
@@ -351,7 +390,10 @@ class FarmerOrderStatusView(APIView):
                 pk=order_item.product_id
             )
 
-            product.quantity += order_item.quantity
+            product.quantity += _quantity_for_current_stock_unit(
+                order_item,
+                product,
+            )
             product.is_available = True
 
             product.save(
@@ -455,7 +497,7 @@ class CustomerCancelOrderView(APIView):
                 pk=item.product_id
             )
 
-            product.quantity += item.quantity
+            product.quantity += _quantity_for_current_stock_unit(item, product)
             product.is_available = True
 
             product.save(

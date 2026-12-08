@@ -11,7 +11,7 @@ from .models import (
 class OrderItemInline(admin.TabularInline):
     model = OrderItem
     extra = 0
-    readonly_fields = ("created_at",)
+    readonly_fields = ("created_at", "quantity_unit")
 
 
 @admin.register(Order)
@@ -37,6 +37,7 @@ class OrderItemAdmin(admin.ModelAdmin):
         "product",
         "seller",
         "quantity",
+        "quantity_unit",
         "unit_price",
     )
 

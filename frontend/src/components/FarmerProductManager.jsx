@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import API from "../api";
+import { formatQuantity } from "../utils/quantity";
 import "./FarmerProductManager.css";
 
 const VALID_CATEGORIES = ["pulses", "millets", "cereals"];
@@ -334,12 +335,15 @@ function FarmerProductManager() {
               name="quantity"
               type="number"
               min="0"
-              step="0.01"
+              step={form.unit === "ton" ? "0.001" : "0.01"}
               value={form.quantity}
               onChange={handleChange}
               placeholder="Enter stock quantity"
               required
             />
+            <span className="fpm-image-hint">
+              Stock is stored in the selected selling unit.
+            </span>
           </div>
 
           <div className="fpm-field">
@@ -495,7 +499,7 @@ function FarmerProductManager() {
                   <div className="fpm-stock-info">
                     <span>Current stock</span>
                     <strong>
-                      {product.quantity} {product.unit}
+                      {formatQuantity(product.quantity, product.unit)}
                     </strong>
                   </div>
 

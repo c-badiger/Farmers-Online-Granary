@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
+import {
+  formatQuantity,
+  isQuantityValid,
+  minimumQuantityMessage,
+  minimumQuantity,
+  quantityStep,
+} from "../utils/quantity";
 import "./Cart.css";
 
 function readInitialCart() {
@@ -16,9 +23,27 @@ function Cart() {
   const navigate = useNavigate();
 
   const [cart, setCart] = useState(readInitialCart);
+  const [quantityErrors, setQuantityErrors] = useState({});
+  const [checkoutError, setCheckoutError] = useState("");
 
   // Guard: redirect guest users to login when they click Proceed to Checkout
   const handleProceedToCheckout = () => {
+    const invalidItem = cart.find(
+      (item) => !isQuantityValid(item.quantity, item.unit, item.stock),
+    );
+    if (invalidItem) {
+      setCheckoutError(
+        `${invalidItem.name}: ${
+          Number(invalidItem.quantity) <
+          minimumQuantity(invalidItem.unit)
+            ? minimumQuantityMessage(invalidItem.unit) ||
+              "Enter a valid quantity."
+            : "Quantity exceeds available stock."
+        }`,
+      );
+      return;
+    }
+    setCheckoutError("");
     const token = localStorage.getItem("token");
     if (!token) {
       navigate("/login", { state: { from: "/checkout" } });
@@ -36,13 +61,30 @@ function Cart() {
   const updateQuantity = (productId, newQuantity) => {
     const item = cart.find((entry) => entry.product === productId);
 
-    if (!item || newQuantity < 1) return;
+    if (!item) return;
 
-    if (newQuantity > Number(item.stock)) {
-      alert(`Only ${item.stock} ${item.unit} available.`);
+    if (newQuantity < minimumQuantity(item.unit)) {
+      setQuantityErrors((previous) => ({
+        ...previous,
+        [productId]: minimumQuantityMessage(item.unit),
+      }));
       return;
     }
 
+    if (newQuantity > Number(item.stock)) {
+      setQuantityErrors((previous) => ({
+        ...previous,
+        [productId]: `Only ${item.stock} ${item.unit} available.`,
+      }));
+      return;
+    }
+
+    setQuantityErrors((previous) => {
+      const next = { ...previous };
+      delete next[productId];
+      return next;
+    });
+    setCheckoutError("");
     const updatedCart = cart.map((entry) =>
       entry.product === productId
         ? { ...entry, quantity: newQuantity }
@@ -57,10 +99,9 @@ function Cart() {
     saveCart(updatedCart);
   };
 
-  const totalQuantity = cart.reduce(
-    (total, item) => total + Number(item.quantity),
-    0
-  );
+  const quantitySummary = cart
+    .map((item) => `${item.name}: ${formatQuantity(item.quantity, item.unit)}`)
+    .join(", ");
 
   const grandTotal = cart.reduce(
     (total, item) => total + Number(item.price) * Number(item.quantity),
@@ -89,7 +130,7 @@ function Cart() {
                 ? "Review your selected farm products."
                 : `You have ${cart.length} ${
                     cart.length === 1 ? "item" : "items"
-                  } (${totalQuantity} total units) ready for checkout.`}
+                  } ready for checkout.`}
             </p>
           </div>
 
@@ -165,33 +206,52 @@ function Cart() {
                               onClick={() =>
                                 updateQuantity(
                                   item.product,
-                                  Number(item.quantity) - 1
+                                  Number(
+                                    (
+                                      Number(item.quantity) -
+                                      quantityStep(item.unit)
+                                    ).toFixed(3),
+                                  )
                                 )
                               }
-                              disabled={Number(item.quantity) <= 1}
+                              disabled={
+                                Number(item.quantity) <=
+                                minimumQuantity(item.unit)
+                              }
                               aria-label={`Decrease ${item.name} quantity`}
                             >
                               −
                             </button>
 
-                            <span>{item.quantity}</span>
+                            <span>{formatQuantity(item.quantity, item.unit)}</span>
 
                             <button
                               type="button"
                               onClick={() =>
                                 updateQuantity(
                                   item.product,
-                                  Number(item.quantity) + 1
+                                  Number(
+                                    (
+                                      Number(item.quantity) +
+                                      quantityStep(item.unit)
+                                    ).toFixed(3),
+                                  )
                                 )
                               }
                               disabled={
-                                Number(item.quantity) >= Number(item.stock)
+                                Number(item.quantity) + quantityStep(item.unit) >
+                                Number(item.stock)
                               }
                               aria-label={`Increase ${item.name} quantity`}
                             >
                               +
                             </button>
                           </div>
+                          {quantityErrors[item.product] && (
+                            <p className="cart-quantity-error" role="alert">
+                              {quantityErrors[item.product]}
+                            </p>
+                          )}
 
                           <button
                             type="button"
@@ -227,8 +287,8 @@ function Cart() {
               </div>
 
               <div className="cart-summary-row">
-                <span>Total quantity</span>
-                <span>{totalQuantity}</span>
+                <span>Quantities by product</span>
+                <span>{quantitySummary}</span>
               </div>
 
               <div className="cart-summary-row">
@@ -253,6 +313,11 @@ function Cart() {
               >
                 Proceed to Checkout →
               </button>
+              {checkoutError && (
+                <p className="cart-quantity-error" role="alert">
+                  {checkoutError}
+                </p>
+              )}
 
               <p className="cart-summary-note">
                 Your order will be sent directly to the respective farmers for

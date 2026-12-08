@@ -8,6 +8,7 @@ import {
 } from "../paymentService";
 import Navbar from "../components/Navbar";
 import FarmerReviewForm from "../components/FarmerReviewForm";
+import { formatQuantity } from "../utils/quantity";
 import "./CustomerDashboard.css";
 
 function loadRazorpayScript() {
@@ -788,8 +789,17 @@ function CustomerDashboard() {
 
                             <div className="customer-order-item-meta">
                               <span>Farmer: {item.farmer_name}</span>
-                              <span>Quantity: {item.quantity}</span>
-                              <span>Price: ₹{item.unit_price}</span>
+                              <span>
+                                Quantity: {item.quantity_unit
+                                  ? formatQuantity(item.quantity, item.quantity_unit)
+                                  : `${item.quantity} (legacy unit not recorded)`}
+                              </span>
+                              <span>
+                                Price: ₹{item.unit_price}
+                                {item.quantity_unit
+                                  ? ` / ${item.quantity_unit}`
+                                  : ""}
+                              </span>
                             </div>
 
                             {/* TRACKING */}

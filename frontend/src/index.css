@@ -8,9 +8,9 @@ html {
 
 body {
   margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f7f8f3;
-  color: #263528;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  background: #f7f7f1;
+  color: #26342b;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;

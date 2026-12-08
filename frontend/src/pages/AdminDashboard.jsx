@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import API from "../api";
 import { AuthenticatedQualityPhoto } from "../components/FarmerProductQuality";
-import AdminFPOConnect from "../components/AdminFPOConnect";
 import AdminSupermarketPrices from "../components/AdminSupermarketPrices";
 import AdminFarmerVerification from "../components/AdminFarmerVerification";
 import AdminReviewModeration from "../components/AdminReviewModeration";
@@ -621,15 +620,6 @@ function AdminDashboard() {
         <button
           type="button"
           role="tab"
-          aria-selected={activeWorkspace === "fpos"}
-          className={activeWorkspace === "fpos" ? "is-active" : ""}
-          onClick={() => setActiveWorkspace("fpos")}
-        >
-          FPO Connect
-        </button>
-        <button
-          type="button"
-          role="tab"
           aria-selected={activeWorkspace === "supermarket-prices"}
           className={
             activeWorkspace === "supermarket-prices" ? "is-active" : ""
@@ -661,8 +651,6 @@ function AdminDashboard() {
       </nav>
       {activeWorkspace === "quality" ? (
         <AdminQualityReview />
-      ) : activeWorkspace === "fpos" ? (
-        <AdminFPOConnect />
       ) : activeWorkspace === "farmer-verification" ? (
         <AdminFarmerVerification />
       ) : activeWorkspace === "farmer-reviews" ? (

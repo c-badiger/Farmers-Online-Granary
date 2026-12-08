@@ -224,6 +224,13 @@
   margin-top: 14px;
 }
 
+.cart-quantity-error {
+  margin: 0;
+  color: #b42318;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .cart-quantity-controls {
   display: inline-flex;
   align-items: center;

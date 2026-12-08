@@ -509,7 +509,7 @@ class OrderCreateIdempotencyTests(TestCase):
             name="Ragi",
             category="millets",
             price=Decimal("10.00"),
-            quantity=Decimal("6.00"),
+            quantity=Decimal("200.00"),
             unit="kg",
         )
         self.client = APIClient()
@@ -524,7 +524,7 @@ class OrderCreateIdempotencyTests(TestCase):
             "state": "Karnataka",
             "pincode": "560001",
             "payment_method": "cod",
-            "items": [{"product": self.product.pk, "quantity": "2"}],
+            "items": [{"product": self.product.pk, "quantity": "20"}],
         }
         self.idempotency_key = str(uuid.uuid4())
 
@@ -548,7 +548,11 @@ class OrderCreateIdempotencyTests(TestCase):
         self.assertEqual(Order.objects.filter(buyer=self.customer).count(), 1)
         self.assertEqual(OrderItem.objects.count(), 1)
         self.product.refresh_from_db()
-        self.assertEqual(self.product.quantity, Decimal("4.00"))
+        self.assertEqual(self.product.quantity, Decimal("180.00"))
+        self.assertEqual(
+            OrderItem.objects.get().quantity_unit,
+            "kg",
+        )
 
     def test_upi_order_creation_is_pending_server_priced_and_idempotent(self):
         upi_payload = {**self.payload, "payment_method": "upi"}
@@ -570,14 +574,14 @@ class OrderCreateIdempotencyTests(TestCase):
         self.assertEqual(first_response.data["id"], retry_response.data["id"])
         self.assertEqual(first_response.data["payment_method"], "upi")
         self.assertEqual(first_response.data["payment_status"], "pending")
-        self.assertEqual(first_response.data["total_amount"], "20.00")
+        self.assertEqual(first_response.data["total_amount"], "200.00")
         self.assertEqual(
             Order.objects.filter(buyer=self.customer).count(),
             1,
         )
         self.assertEqual(OrderItem.objects.count(), 1)
         self.product.refresh_from_db()
-        self.assertEqual(self.product.quantity, Decimal("4.00"))
+        self.assertEqual(self.product.quantity, Decimal("180.00"))
 
     def test_upi_order_validation_rejects_bad_method_and_rolls_back_stock(self):
         invalid_method = self.client.post(
@@ -591,7 +595,7 @@ class OrderCreateIdempotencyTests(TestCase):
             {
                 **self.payload,
                 "payment_method": "upi",
-                "items": [{"product": self.product.pk, "quantity": "7"}],
+                "items": [{"product": self.product.pk, "quantity": "201"}],
             },
             format="json",
             HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4()),
@@ -602,7 +606,7 @@ class OrderCreateIdempotencyTests(TestCase):
         self.assertEqual(Order.objects.filter(buyer=self.customer).count(), 0)
         self.assertEqual(OrderItem.objects.count(), 0)
         self.product.refresh_from_db()
-        self.assertEqual(self.product.quantity, Decimal("6.00"))
+        self.assertEqual(self.product.quantity, Decimal("200.00"))
 
     def test_reusing_key_with_different_payload_is_rejected(self):
         first_response = self.client.post(
@@ -613,7 +617,7 @@ class OrderCreateIdempotencyTests(TestCase):
         )
         changed_payload = {
             **self.payload,
-            "items": [{"product": self.product.pk, "quantity": "3"}],
+            "items": [{"product": self.product.pk, "quantity": "30"}],
         }
         second_response = self.client.post(
             reverse("order-create"),
@@ -626,7 +630,191 @@ class OrderCreateIdempotencyTests(TestCase):
         self.assertEqual(second_response.status_code, 400)
         self.assertEqual(Order.objects.filter(buyer=self.customer).count(), 1)
         self.product.refresh_from_db()
-        self.assertEqual(self.product.quantity, Decimal("4.00"))
+        self.assertEqual(self.product.quantity, Decimal("180.00"))
+
+    def test_direct_api_rejects_19kg_and_accepts_20kg_and_99kg(self):
+        response = self.client.post(
+            reverse("order-create"),
+            {**self.payload, "items": [{"product": self.product.pk, "quantity": "19"}]},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("20 kg", str(response.data))
+        self.assertEqual(Order.objects.filter(buyer=self.customer).count(), 0)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.quantity, Decimal("200.00"))
+
+        for quantity in ("20", "99"):
+            with self.subTest(quantity=quantity):
+                product = Product.objects.create(
+                    seller=self.product.seller,
+                    name=f"Ragi {quantity}",
+                    category="millets",
+                    price="10.00",
+                    quantity="200.00",
+                    unit="kg",
+                )
+                response = self.client.post(
+                    reverse("order-create"),
+                    {
+                        **self.payload,
+                        "items": [{"product": product.pk, "quantity": quantity}],
+                    },
+                    format="json",
+                    HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4()),
+                )
+                self.assertEqual(response.status_code, 201, response.data)
+                self.assertEqual(
+                    response.data["items"][0]["quantity_unit"],
+                    "kg",
+                )
+                product.refresh_from_db()
+                self.assertEqual(
+                    product.quantity,
+                    Decimal("200.00") - Decimal(quantity),
+                )
+
+    def test_product_units_are_converted_for_minimum_validation_and_stock(self):
+        quintal_product = Product.objects.create(
+            seller=self.product.seller,
+            name="Quintal grain",
+            category="cereals",
+            price="100.00",
+            quantity="1.00",
+            unit="quintal",
+        )
+        below_minimum = self.client.post(
+            reverse("order-create"),
+            {
+                **self.payload,
+                "items": [{"product": quintal_product.pk, "quantity": "0.19"}],
+            },
+            format="json",
+        )
+        self.assertEqual(below_minimum.status_code, 400)
+        self.assertIn("20 kg", str(below_minimum.data))
+
+        accepted = self.client.post(
+            reverse("order-create"),
+            {
+                **self.payload,
+                "items": [{"product": quintal_product.pk, "quantity": "0.2"}],
+            },
+            format="json",
+            HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4()),
+        )
+        self.assertEqual(accepted.status_code, 201, accepted.data)
+        quintal_product.refresh_from_db()
+        self.assertEqual(quintal_product.quantity, Decimal("0.80"))
+        self.assertEqual(accepted.data["total_amount"], "20.00")
+        self.assertEqual(
+            accepted.data["items"][0]["quantity_unit"],
+            "quintal",
+        )
+
+        quintal_product.quantity = Decimal("80.000")
+        quintal_product.unit = "kg"
+        quintal_product.save(update_fields=["quantity", "unit"])
+        cancelled = self.client.patch(
+            reverse("customer-cancel-order", args=[accepted.data["id"]]),
+            {},
+            format="json",
+        )
+        self.assertEqual(cancelled.status_code, 200, cancelled.data)
+        quintal_product.refresh_from_db()
+        self.assertEqual(quintal_product.quantity, Decimal("100.000"))
+
+        tonne_product = Product.objects.create(
+            seller=self.product.seller,
+            name="Tonne grain",
+            category="cereals",
+            price="100.00",
+            quantity="0.500",
+            unit="ton",
+        )
+        tonne_order = self.client.post(
+            reverse("order-create"),
+            {
+                **self.payload,
+                "items": [{"product": tonne_product.pk, "quantity": "0.099"}],
+            },
+            format="json",
+            HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4()),
+        )
+        self.assertEqual(tonne_order.status_code, 201, tonne_order.data)
+        self.assertEqual(tonne_order.data["total_amount"], "9.90")
+        tonne_product.refresh_from_db()
+        self.assertEqual(tonne_product.quantity, Decimal("0.401"))
+
+    def test_api_rejects_a_cart_that_has_a_stale_selling_unit(self):
+        response = self.client.post(
+            reverse("order-create"),
+            {
+                **self.payload,
+                "items": [
+                    {
+                        "product": self.product.pk,
+                        "quantity": "20",
+                        "unit": "quintal",
+                    }
+                ],
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("selling unit changed", str(response.data))
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.quantity, Decimal("200.000"))
+
+    def test_piece_product_keeps_existing_positive_quantity_rule(self):
+        piece_product = Product.objects.create(
+            seller=self.product.seller,
+            name="Seedling",
+            category="millets",
+            price="5.00",
+            quantity="5.00",
+            unit="piece",
+        )
+        response = self.client.post(
+            reverse("order-create"),
+            {
+                **self.payload,
+                "items": [{"product": piece_product.pk, "quantity": "1"}],
+            },
+            format="json",
+            HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4()),
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        piece_product.refresh_from_db()
+        self.assertEqual(piece_product.quantity, Decimal("4.00"))
+
+    def test_each_weight_product_enforces_its_own_minimum_atomically(self):
+        second_product = Product.objects.create(
+            seller=self.product.seller,
+            name="Wheat",
+            category="cereals",
+            price="10.00",
+            quantity="100.00",
+            unit="kg",
+        )
+        response = self.client.post(
+            reverse("order-create"),
+            {
+                **self.payload,
+                "items": [
+                    {"product": self.product.pk, "quantity": "20"},
+                    {"product": second_product.pk, "quantity": "19"},
+                ],
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Order.objects.filter(buyer=self.customer).count(), 0)
+        self.product.refresh_from_db()
+        second_product.refresh_from_db()
+        self.assertEqual(self.product.quantity, Decimal("200.00"))
+        self.assertEqual(second_product.quantity, Decimal("100.00"))
 
 
 @override_settings(

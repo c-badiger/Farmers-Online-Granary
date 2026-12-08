@@ -1,11 +1,11 @@
 import FarmerProductManager from "../components/FarmerProductManager";
 import FarmerProductQuality from "../components/FarmerProductQuality";
-import FpoConnect from "../components/FpoConnect";
 import FarmerReviewsPanel from "../components/FarmerReviewsPanel";
 import FarmerVerificationPanel from "../components/FarmerVerificationPanel";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import API from "../api";
+import { formatQuantity } from "../utils/quantity";
 import "./FarmerDashboard.css";
 
 const LANGUAGE_OPTIONS = [
@@ -80,7 +80,6 @@ function formatProfileError(data) {
 const NAV_ITEMS = [
   { key: "products", label: "My Products", icon: "🌾" },
   { key: "product-quality", label: "Product Quality", icon: "🔎" },
-  { key: "fpo-connect", label: "FPO Connect", icon: "🤝" },
   { key: "orders", label: "My Orders", icon: "📦" },
   { key: "verification", label: "Verification Status", icon: "✓" },
   { key: "reviews", label: "My Reviews", icon: "⭐" },
@@ -725,11 +724,6 @@ function FarmerDashboard() {
               <FarmerProductQuality />
             </div>
           )}
-          {activeTab === "fpo-connect" && (
-            <div className="fd-tab-panel">
-              <FpoConnect />
-            </div>
-          )}
           {/* SMART FAIR PRICE ADVISOR */}
           {activeTab === "price-advisor" && (
             <div className="fd-tab-panel">
@@ -1107,11 +1101,20 @@ function FarmerDashboard() {
 
                                   <div className="fd-item-meta">
                                     <p>
-                                      <span>Quantity:</span> {item.quantity}
+                                      <span>Quantity:</span>{" "}
+                                      {item.quantity_unit
+                                        ? formatQuantity(
+                                            item.quantity,
+                                            item.quantity_unit,
+                                          )
+                                        : `${item.quantity} (legacy unit not recorded)`}
                                     </p>
                                     <p>
                                       <span>Price per unit:</span> ₹
                                       {item.unit_price}
+                                      {item.quantity_unit
+                                        ? ` / ${item.quantity_unit}`
+                                        : ""}
                                     </p>
                                   </div>
 

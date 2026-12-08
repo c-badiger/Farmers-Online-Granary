@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import API from "../api";
 import Navbar from "../components/Navbar";
+import { formatQuantity } from "../utils/quantity";
 import "./PriceComparison.css";
 
 const APMC_COMMODITIES = [
@@ -1274,7 +1275,7 @@ function PriceComparison() {
                                 <strong>{product.seller_name || "Farmer"}</strong>
                                 <span>
                                   {farmerLocationStatus} ·{" "}
-                                  {Number(product.quantity)} {product.unit}{" "}
+                                  {formatQuantity(product.quantity, product.unit)}{" "}
                                   available
                                 </span>
                               </div>

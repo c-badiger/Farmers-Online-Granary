@@ -2,6 +2,12 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import API from "../api";
 import Navbar from "../components/Navbar";
+import {
+  formatQuantity,
+  isQuantityValid,
+  minimumQuantity,
+  minimumQuantityMessage,
+} from "../utils/quantity";
 import "./Checkout.css";
 import {
   initiatePayment,
@@ -95,10 +101,9 @@ function Checkout() {
       .finally(() => setProfileLoading(false));
   }, [token]);
 
-  const totalQuantity = cart.reduce(
-    (sum, item) => sum + Number(item.quantity),
-    0,
-  );
+  const quantitySummary = cart
+    .map((item) => `${item.name}: ${formatQuantity(item.quantity, item.unit)}`)
+    .join(", ");
 
   const total = cart.reduce(
     (sum, item) => sum + Number(item.price) * Number(item.quantity),
@@ -124,6 +129,21 @@ function Checkout() {
 
     if (cart.length === 0) {
       setError("Your cart is empty.");
+      return;
+    }
+
+    const invalidItem = cart.find(
+      (item) => !isQuantityValid(item.quantity, item.unit, item.stock),
+    );
+    if (invalidItem) {
+      setError(
+        `${invalidItem.name}: ${
+          Number(invalidItem.quantity) < minimumQuantity(invalidItem.unit)
+            ? minimumQuantityMessage(invalidItem.unit) ||
+              "Enter a valid quantity."
+            : "Quantity exceeds available stock."
+        }`,
+      );
       return;
     }
 
@@ -163,6 +183,7 @@ function Checkout() {
       items: cart.map((item) => ({
         product: item.product,
         quantity: item.quantity,
+        unit: item.unit,
       })),
     };
 
@@ -632,7 +653,9 @@ function Checkout() {
                             <p>
                               ₹{Number(item.price).toFixed(2)} / {item.unit}
                             </p>
-                            <p>Quantity: {item.quantity}</p>
+                            <p>
+                              Quantity: {formatQuantity(item.quantity, item.unit)}
+                            </p>
                           </div>
 
                           <div className="checkout-item-subtotal">
@@ -658,8 +681,8 @@ function Checkout() {
                       <div className="checkout-summary-item-info">
                         <strong>{item.name}</strong>
                         <span>
-                          {item.quantity} × ₹{Number(item.price).toFixed(2)} /{" "}
-                          {item.unit}
+                          {formatQuantity(item.quantity, item.unit)} at ₹
+                          {Number(item.price).toFixed(2)} / {item.unit}
                         </span>
                       </div>
                       <span className="checkout-summary-item-total">
@@ -678,8 +701,8 @@ function Checkout() {
                 </div>
 
                 <div className="checkout-summary-row">
-                  <span>Total quantity</span>
-                  <span>{totalQuantity}</span>
+                  <span>Quantities by product</span>
+                  <span>{quantitySummary}</span>
                 </div>
 
                 <div className="checkout-summary-row">

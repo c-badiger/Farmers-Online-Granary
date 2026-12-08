@@ -1,4 +1,5 @@
 import logging
+from decimal import Decimal
 
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
@@ -28,6 +29,25 @@ class ProductSerializer(serializers.ModelSerializer):
             product.seller.verification_status
             == UserProfile.VerificationStatus.APPROVED
         )
+
+    def validate(self, attrs):
+        unit = attrs.get(
+            "unit",
+            self.instance.unit if self.instance else "kg",
+        )
+        quantity = attrs.get(
+            "quantity",
+            self.instance.quantity if self.instance else None,
+        )
+        if (
+            unit == "piece"
+            and quantity is not None
+            and quantity != quantity.quantize(Decimal("0.01"))
+        ):
+            raise serializers.ValidationError(
+                {"quantity": "Piece stock supports at most two decimal places."}
+            )
+        return attrs
 
     class Meta:
         model = Product

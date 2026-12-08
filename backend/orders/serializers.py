@@ -28,6 +28,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
             "farmer_name",
             "seller_name",
             "quantity",
+            "quantity_unit",
             "unit_price",
             "subtotal",
             "status",
@@ -35,6 +36,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
         read_only_fields = [
             "seller",
+            "quantity_unit",
             "unit_price",
             "subtotal",
             "status",

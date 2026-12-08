@@ -1,0 +1,853 @@
+:root {
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  color: #26342b;
+  background: #f7f7f1;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  --granary-forest: #173d2b;
+  --granary-forest-deep: #123323;
+  --granary-leaf: #4c7849;
+  --granary-leaf-soft: #e8f0e4;
+  --granary-sage: #eef1e8;
+  --granary-cream: #f7f7f1;
+  --granary-earth: #8b6947;
+  --granary-ink: #26342b;
+  --granary-muted: #68766d;
+  --granary-border: #dfe5da;
+  --granary-shadow: 0 12px 30px rgb(34 55 38 / 6%);
+  --granary-header-offset: 116px;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--granary-header-offset);
+  background: var(--granary-cream);
+}
+
+body {
+  min-width: 320px;
+  background: var(--granary-cream);
+  color: var(--granary-ink);
+  font-family: inherit;
+}
+
+#root {
+  padding-bottom: 88px;
+}
+
+#root:has(.granary-login-page),
+#root:has(.register-page),
+#root:has(.forgot-page) {
+  padding-bottom: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #8eae76;
+  outline-offset: 3px;
+}
+
+:where(.marketplace-page, .cart-page, .checkout-page, .details-page,
+  .customer-dashboard, .fph-page, .fpp-page, .price-comparison-page,
+  .harvest-planner-page, .admin-dashboard-shell, .admin-quality-page) {
+  background-color: var(--granary-cream);
+  color: var(--granary-ink);
+}
+
+:where(.market-main, .cart-main, .checkout-container, .details-container,
+  .customer-main, .fph-container, .fpp-container,
+  .harvest-planner-container) {
+  padding-top: clamp(28px, 4vw, 52px);
+  padding-bottom: clamp(44px, 6vw, 76px);
+}
+
+:where(.market-section-heading h2, .customer-page-header h1,
+  .cart-title-section h1, .checkout-title, .details-info h1,
+  .fph-heading h1, .fpp-profile-heading h1, .price-comparison-header h1,
+  .fd-page-header h1, .admin-quality-header h1) {
+  color: var(--granary-forest);
+  letter-spacing: -0.035em;
+}
+
+:where(.market-section-heading p, .customer-page-header p,
+  .cart-title-section p, .checkout-subtitle, .details-description,
+  .fph-heading > p:last-child, .price-comparison-header > p:last-child) {
+  color: var(--granary-muted);
+}
+
+/* Public marketplace */
+.market-header {
+  box-shadow: 0 2px 12px rgb(24 48 31 / 7%);
+}
+
+.market-top-bar {
+  min-height: 64px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  background: #fffef9;
+}
+
+.market-brand-icon {
+  border-radius: 12px;
+  background: var(--granary-forest);
+}
+
+.market-brand-text h2 {
+  color: var(--granary-forest);
+  font-size: 18px;
+}
+
+.market-header-search {
+  border-color: #d8e0d4;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.market-header-search button,
+.market-add-cart-btn,
+.market-message button,
+.market-hero-button {
+  background: var(--granary-forest);
+  color: #fff;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.market-header-search button:hover,
+.market-add-cart-btn:hover:not(:disabled),
+.market-message button:hover,
+.market-hero-button:hover {
+  background: var(--granary-leaf);
+}
+
+.market-nav-bar {
+  min-height: 40px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  background: var(--granary-forest);
+}
+
+.market-nav-links {
+  gap: clamp(16px, 2.5vw, 30px);
+}
+
+.market-nav-links a {
+  padding: 6px 0;
+  font-size: 13px;
+}
+
+.market-nav-links .nav-active {
+  border-bottom-color: #c1d5a5;
+}
+
+.market-cart-link {
+  border-radius: 9px;
+  background: var(--granary-leaf-soft);
+  border-color: #dce5d6;
+}
+
+.market-user-trigger {
+  border-radius: 9px;
+}
+
+.market-hero {
+  padding: clamp(42px, 6vw, 78px) clamp(20px, 7vw, 100px);
+  background: var(--granary-forest);
+}
+
+.market-hero-inner {
+  gap: clamp(24px, 5vw, 64px);
+}
+
+.market-hero-label {
+  padding: 7px 12px;
+  background: rgb(255 255 255 / 9%);
+  border-color: rgb(255 255 255 / 18%);
+  border-radius: 7px;
+  font-size: 10px;
+  letter-spacing: 1.15px;
+}
+
+.market-hero-content h1 {
+  max-width: 700px;
+  font-size: clamp(36px, 5vw, 60px);
+  letter-spacing: -0.045em;
+  line-height: 1.07;
+}
+
+.market-hero-subtitle {
+  color: #e3ebe2;
+  font-size: 17px;
+}
+
+.market-hero-button {
+  padding: 13px 18px;
+  background: #f1f3e8;
+  color: var(--granary-forest);
+  font-size: 14px;
+}
+
+.market-hero-button:hover {
+  background: #fff;
+  color: var(--granary-forest);
+  transform: translateY(-1px);
+}
+
+.market-hero-karnataka-card {
+  padding: clamp(20px, 3vw, 30px);
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-radius: 12px;
+  box-shadow: 0 18px 36px rgb(8 27 16 / 16%);
+}
+
+.market-main {
+  max-width: 1380px;
+}
+
+.market-section-heading {
+  margin-bottom: 22px;
+}
+
+.market-section-eyebrow,
+.market-hero-card-eyebrow,
+.customer-eyebrow,
+.cart-eyebrow,
+.checkout-eyebrow,
+.fph-eyebrow,
+.fpp-eyebrow {
+  color: var(--granary-leaf);
+  letter-spacing: 1.25px;
+}
+
+.market-section-heading h2 {
+  font-size: clamp(26px, 3vw, 34px);
+}
+
+.market-product-count,
+.market-filter-panel,
+.market-product-card {
+  border-color: var(--granary-border);
+  border-radius: 12px;
+  box-shadow: var(--granary-shadow);
+}
+
+.market-product-count {
+  box-shadow: none;
+}
+
+.market-filter-panel {
+  padding: clamp(16px, 2.4vw, 24px);
+}
+
+.market-category-pill {
+  border-radius: 8px;
+}
+
+.market-category-pill.is-active {
+  background: var(--granary-forest);
+}
+
+.market-filter-item input,
+.market-filter-item select {
+  min-height: 44px;
+  border-radius: 8px;
+}
+
+.market-product-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
+  gap: 18px;
+}
+
+.market-product-card {
+  overflow: hidden;
+  background: #fffefa;
+  transition: box-shadow 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.market-product-card:hover {
+  transform: translateY(-3px);
+  border-color: #bdcdb8;
+  box-shadow: 0 16px 30px rgb(34 55 38 / 11%);
+}
+
+.market-product-image-wrapper {
+  background: #edf0e7;
+}
+
+.market-product-details {
+  padding: 17px;
+}
+
+.market-product-details h3 {
+  color: var(--granary-forest);
+}
+
+.market-product-price strong {
+  color: var(--granary-forest);
+}
+
+.market-farmer-info {
+  border-color: #edf0e8;
+}
+
+.market-add-cart-btn {
+  border-radius: 8px;
+}
+
+.market-message {
+  border: 1px dashed #cbd6c7;
+  border-radius: 12px;
+  background: #fffefa;
+}
+
+.market-footer {
+  background: #f0f1e8;
+}
+
+/* Customer and farmer workspaces */
+.customer-dashboard,
+.fd-shell,
+.admin-dashboard-shell {
+  background: #f4f5ef;
+}
+
+.customer-main {
+  max-width: 1320px;
+}
+
+.customer-summary-card,
+.customer-orders-section,
+.customer-order-card,
+.customer-profile-card,
+.fd-profile-card,
+.fd-summary-card,
+.fd-order-card,
+.admin-quality-queue,
+.admin-quality-detail {
+  border-color: var(--granary-border);
+  border-radius: 12px;
+  box-shadow: var(--granary-shadow);
+}
+
+.customer-summary-card.is-active {
+  border-color: var(--granary-leaf);
+}
+
+.customer-orders-section {
+  padding: clamp(18px, 3vw, 28px);
+}
+
+.fd-sidebar {
+  background: var(--granary-forest);
+}
+
+.fd-nav-item {
+  border-radius: 8px;
+}
+
+.fd-nav-item.is-active {
+  background: rgb(255 255 255 / 15%);
+  box-shadow: inset 3px 0 #b9d39f;
+}
+
+.fd-main-col {
+  background: #f4f5ef;
+}
+
+.fd-content {
+  max-width: 1500px;
+}
+
+.admin-dashboard-workspaces {
+  gap: 8px;
+}
+
+.admin-dashboard-workspaces button {
+  border-radius: 8px;
+  background: #e9eee5;
+}
+
+.admin-dashboard-workspaces button.is-active {
+  color: var(--granary-forest);
+  border-color: #cfdbca;
+  box-shadow: 0 2px 8px rgb(31 56 36 / 6%);
+}
+
+.admin-quality-page {
+  background: #f4f5ef;
+}
+
+/* Shared tables, forms and states */
+:where(.cart-items-section, .cart-summary, .checkout-section,
+  .checkout-summary, .details-card, .details-quality-section,
+  .fph-filter-panel, .fph-farmer-card, .fpp-profile-card,
+  .price-comparison-page .product-selection-panel,
+  .apmc-selection-panel, .comparison-source-card,
+  .harvest-planner-card, .admin-quality-review-panel) {
+  border-color: var(--granary-border);
+  border-radius: 12px;
+  box-shadow: var(--granary-shadow);
+}
+
+:where(.cart-main, .checkout-container, .details-container,
+  .fph-container, .fpp-container) {
+  max-width: 1320px;
+}
+
+:where(.cart-back-link, .checkout-back-link, .details-back-link,
+  .fpp-back-link, .customer-browse-link) {
+  border-radius: 8px;
+}
+
+:where(.cart-shop-btn, .checkout-submit-btn, .add-to-cart-btn,
+  .fph-primary-button, .fpp-button, .customer-browse-btn,
+  .customer-save-profile-btn, .fd-save-btn) {
+  border-radius: 8px;
+  background-color: var(--granary-forest);
+}
+
+:where(.cart-shop-btn, .checkout-submit-btn, .add-to-cart-btn,
+  .fph-primary-button, .fpp-button, .customer-browse-btn,
+  .customer-save-profile-btn, .fd-save-btn):hover:not(:disabled) {
+  background-color: var(--granary-leaf);
+}
+
+:where(input, select, textarea) {
+  accent-color: var(--granary-leaf);
+}
+
+.password-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.password-input-wrapper input {
+  padding-right: 48px;
+}
+
+.password-visibility-toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #53675b;
+  cursor: pointer;
+}
+
+.password-visibility-toggle:hover {
+  background: var(--granary-sage);
+  color: var(--granary-forest);
+}
+
+.password-visibility-toggle:focus-visible {
+  outline: 3px solid #8eae76;
+  outline-offset: 1px;
+}
+
+:where(.market-filter-item input, .market-filter-item select,
+  .customer-profile-field input, .checkout-field input,
+  .fph-filter-field input, .fph-filter-field select,
+  .product-search-field input, .apmc-select-field select,
+  .harvest-plan-form input, .harvest-plan-form select,
+  .harvest-plan-form textarea) {
+  border-color: #d6dfd3;
+  border-radius: 8px;
+  background-color: #fffefa;
+}
+
+:where(.cart-items-section, .cart-summary, .checkout-section,
+  .checkout-summary, .details-card, .fph-filter-panel,
+  .fph-farmer-card, .fpp-profile-card, .comparison-source-card,
+  .harvest-planner-card, .admin-quality-queue, .admin-quality-detail) {
+  background-color: #fffefa;
+}
+
+table {
+  max-width: 100%;
+}
+
+:where(.admin-price-table, .price-table, .comparison-table) {
+  overflow-x: auto;
+}
+
+/* Sign-in and recovery use the same two-column editorial layout. */
+.granary-login-page,
+.forgot-page {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(360px, 0.9fr);
+  align-items: stretch;
+  gap: clamp(24px, 6vw, 88px);
+  padding: clamp(20px, 5vw, 72px);
+  overflow: auto;
+  background: var(--granary-forest);
+}
+
+.granary-login-background,
+.forgot-background {
+  display: none;
+}
+
+.granary-story-panel,
+.forgot-story-panel {
+  position: relative;
+  inset: auto;
+  width: auto;
+  min-height: 550px;
+  align-self: center;
+  padding: clamp(20px, 4vw, 54px);
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 4%);
+  backdrop-filter: none;
+  animation: none;
+}
+
+.granary-story-content,
+.forgot-story-content {
+  width: min(100%, 540px);
+  margin: 0;
+}
+
+.granary-story-content h1,
+.forgot-story-content h1 {
+  font-size: clamp(42px, 5vw, 68px);
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+}
+
+.granary-story-content h1 span,
+.forgot-story-content h1 span,
+.granary-leaf-icon,
+.forgot-leaf-icon {
+  color: #c7dda8;
+}
+
+.granary-login-card,
+.forgot-card {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 560px;
+  min-height: min-content;
+  max-height: none;
+  justify-self: center;
+  align-self: center;
+  padding: clamp(24px, 4vw, 48px);
+  border-radius: 14px;
+  box-shadow: 0 18px 50px rgb(5 24 13 / 20%);
+}
+
+.forgot-card {
+  overflow: visible;
+}
+
+@media (max-width: 900px) {
+  .market-hero-inner {
+    grid-template-columns: 1fr 0.8fr;
+  }
+
+  .granary-login-page,
+  .forgot-page {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 0.9fr);
+    gap: 22px;
+    padding: 24px;
+  }
+
+  .granary-story-panel,
+  .forgot-story-panel {
+    min-height: 480px;
+    padding: 28px;
+  }
+}
+
+@media (max-width: 700px) {
+  :root {
+    --granary-header-offset: 176px;
+  }
+
+  .market-top-bar {
+    gap: 12px;
+    padding: 8px 4%;
+  }
+
+  .market-nav-bar {
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+
+  .market-brand {
+    min-width: 0;
+  }
+
+  .market-brand-text h2 {
+    font-size: 15px;
+  }
+
+  .market-header-actions {
+    gap: 6px;
+  }
+
+  .market-user-trigger {
+    padding: 8px 10px;
+  }
+
+  .market-user-text {
+    max-width: 72px;
+  }
+
+  .market-nav-bar {
+    align-items: stretch;
+    padding-right: 4%;
+    padding-left: 4%;
+  }
+
+  .market-nav-links {
+    width: 100%;
+    gap: 8px 18px;
+  }
+
+  .market-nav-links a {
+    font-size: 12px;
+  }
+
+  .market-location-label {
+    padding: 4px 0;
+    background: transparent;
+    font-size: 12px;
+  }
+
+  .market-hero {
+    padding: 38px 5%;
+  }
+
+  .market-hero-inner {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .market-hero-content h1 {
+    font-size: clamp(34px, 9vw, 48px);
+  }
+
+  .market-hero-highlights {
+    gap: 8px;
+  }
+
+  .market-hero-highlights strong {
+    font-size: 14px;
+  }
+
+  .market-hero-highlights span {
+    font-size: 11px;
+  }
+
+  .market-main {
+    padding-right: 5%;
+    padding-left: 5%;
+  }
+
+  .market-filter-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .market-product-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  }
+
+  .market-product-card {
+    min-width: 0;
+  }
+
+  .market-product-name-row h3 {
+    overflow-wrap: anywhere;
+  }
+
+  .granary-login-page,
+  .forgot-page {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .granary-story-panel,
+  .forgot-story-panel {
+    display: none;
+  }
+
+  .granary-login-card,
+  .forgot-card {
+    width: min(100%, 520px);
+    padding: 26px 22px;
+  }
+
+  .customer-main,
+  .cart-main,
+  .checkout-container,
+  .details-container,
+  .fph-container,
+  .fpp-container {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .checkout-layout,
+  .cart-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .checkout-layout {
+    gap: 16px;
+  }
+
+  .cart-items-section,
+  .cart-summary,
+  .checkout-section,
+  .checkout-summary {
+    padding: 18px;
+  }
+
+  .details-card {
+    gap: 22px;
+    padding: 18px;
+  }
+
+  .customer-profile-card {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .market-brand-icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .market-brand-text span {
+    display: none;
+  }
+
+  .market-header-search {
+    flex-basis: 100%;
+  }
+
+  .market-category-pills {
+    gap: 7px;
+  }
+
+  .market-category-pill {
+    padding: 8px 12px;
+  }
+
+  .market-product-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .market-product-image-wrapper {
+    height: 205px;
+  }
+
+  .market-product-image {
+    height: 100%;
+  }
+
+  .customer-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .customer-summary-card {
+    min-width: 0;
+    padding: 13px;
+  }
+
+  .customer-summary-label {
+    font-size: 12px;
+  }
+
+  .customer-summary-count {
+    font-size: 26px;
+  }
+
+  .customer-order-meta-grid,
+  .customer-info-grid,
+  .checkout-address-grid,
+  .fpp-profile-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .customer-profile-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cart-item {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .cart-item-media {
+    width: 72px;
+    height: 72px;
+  }
+
+  .cart-item-subtotal-block {
+    grid-column: 2;
+  }
+
+  .price-comparison-page {
+    padding: 28px 16px 44px;
+  }
+
+  .product-selection-panel,
+  .comparison-columns,
+  .apmc-select-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-quality-details-grid,
+  .admin-farmer-detail-grid,
+  .admin-supermarket-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  :root {
+    --granary-header-offset: 0px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

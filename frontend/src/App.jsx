@@ -27,6 +27,11 @@ import CustomerDashboard from "./pages/CustomerDashboard";
 import HarvestDemandPlanner from "./pages/HarvestDemandPlanner";
 import AdminDashboard from "./pages/AdminDashboard";
 import GranaryAssistant from "./components/GranaryAssistant";
+import {
+  formatQuantity,
+  isWeightUnit,
+  minimumQuantity,
+} from "./utils/quantity";
 
 const CATEGORY_PILLS = [
   { value: "", label: "All" },
@@ -128,15 +133,21 @@ function MarketplacePage() {
     e.preventDefault();
     e.stopPropagation();
 
-    const selectedQuantity = 1;
+    const selectedQuantity = minimumQuantity(product.unit);
     const availableStock = Number(product.quantity);
 
-    if (availableStock <= 0) {
-      showCardMessage(product.id, "Out of stock.", true);
+    if (availableStock < selectedQuantity) {
+      showCardMessage(
+        product.id,
+        isWeightUnit(product.unit)
+          ? "At least 20 kg is required to order this product."
+          : "Out of stock.",
+        true,
+      );
       return;
     }
 
-    let existingCart = [];
+    let existingCart;
 
     try {
       existingCart = JSON.parse(localStorage.getItem("cart") || "[]");
@@ -153,8 +164,28 @@ function MarketplacePage() {
     );
 
     if (existingItem) {
-      const updatedQuantity =
-        Number(existingItem.quantity) + selectedQuantity;
+      if (existingItem.unit && existingItem.unit !== product.unit) {
+        showCardMessage(
+          product.id,
+          "The selling unit changed. Remove this cart item and add it again.",
+          true,
+        );
+        return;
+      }
+
+      const currentQuantity = Number(existingItem.quantity);
+      if (currentQuantity < minimumQuantity(product.unit)) {
+        showCardMessage(
+          product.id,
+          isWeightUnit(product.unit)
+            ? "Update the cart quantity to at least 20 kg."
+            : "The cart quantity is invalid.",
+          true,
+        );
+        return;
+      }
+
+      const updatedQuantity = currentQuantity + selectedQuantity;
 
       if (updatedQuantity > availableStock) {
         showCardMessage(product.id, "Not enough stock available.", true);
@@ -366,6 +397,8 @@ function MarketplacePage() {
                 .join(", ");
 
               const inStock = Number(product.quantity) > 0;
+              const canOrder =
+                Number(product.quantity) >= minimumQuantity(product.unit);
               const feedback = cardFeedback[product.id];
 
               return (
@@ -417,7 +450,7 @@ function MarketplacePage() {
 
                     <div className="market-product-quantity">
                       <span>📦</span>
-                      {product.quantity} {product.unit} available
+                      {formatQuantity(product.quantity, product.unit)} available
                     </div>
 
                     <div className="market-farmer-info">
@@ -450,10 +483,19 @@ function MarketplacePage() {
                       <button
                         type="button"
                         className="market-add-cart-btn"
-                        disabled={!inStock}
+                        disabled={!canOrder}
                         onClick={(e) => handleAddToCart(e, product)}
                       >
-                        {inStock ? "🛒 Add to Cart" : "Out of Stock"}
+                        {!inStock
+                          ? "Out of Stock"
+                          : canOrder
+                            ? `🛒 Add ${formatQuantity(
+                                minimumQuantity(product.unit),
+                                product.unit,
+                              )}`
+                          : isWeightUnit(product.unit)
+                            ? "Minimum order is 20 kg"
+                            : "Unavailable"}
                       </button>
 
                       <span className="market-view-link">Details →</span>
